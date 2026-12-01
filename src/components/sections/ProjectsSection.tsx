@@ -329,7 +329,7 @@ export function ProjectsSection() {
           <SectionHeading align="center" title="Portfolio" />
         </ScrollReveal>
 
-        {/* Tab Bar Ringkas Terpusat */}
+        {/* Tab Bar Ringkas Terpusat (Biru Matte tanpa glow) */}
         <div
           role="tablist"
           aria-label="Navigasi kategori portofolio"
@@ -353,10 +353,10 @@ export function ProjectsSection() {
                 onClick={() => setActiveTab(tab.id)}
                 onKeyDown={(event) => handleTabKeyDown(event, index)}
                 className={[
-                  "inline-flex min-h-[42px] items-center gap-2 rounded-xl px-4 py-2 text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CBD5E1] cursor-pointer sm:px-5 sm:text-sm",
+                  "inline-flex min-h-[42px] items-center gap-2 rounded-xl px-4 py-2 text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] cursor-pointer sm:px-5 sm:text-sm",
                   isActive
-                    ? "bg-[#F4F4F5] text-[#07080B] shadow-sm"
-                    : "text-[#A1A1AA] hover:bg-white/[0.06] hover:text-[#F4F4F5]",
+                    ? "bg-[#1D4ED8] text-white shadow-sm"
+                    : "text-slate-600 hover:bg-slate-900/[0.06] hover:text-slate-950 dark:text-[#94A3B8] dark:hover:bg-white/[0.06] dark:hover:text-[#F8FAFC]",
                 ].join(" ")}
               >
                 <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -385,12 +385,11 @@ export function ProjectsSection() {
                   interactive
                   className="group flex flex-col p-4 transition-transform duration-200 hover:-translate-y-1 sm:p-5"
                 >
-                  {/* Thumbnail Inset Rapi di Dalam Kartu */}
                   <button
                     type="button"
                     onClick={() => setSelectedProject(project)}
                     aria-label={`Lihat detail ${project.title}`}
-                    className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-white/10 bg-[#0A0C10] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CBD5E1] cursor-pointer"
+                    className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-slate-200/90 bg-slate-100 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] cursor-pointer dark:border-slate-700/60 dark:bg-[#080E1B]"
                   >
                     <ProjectPreviewMedia
                       project={project}
@@ -399,19 +398,18 @@ export function ProjectsSection() {
                     />
                   </button>
 
-                  {/* Konten Ringkas */}
                   <article className="mt-4 flex flex-1 flex-col">
-                    <h3 className="font-display text-base font-bold leading-snug text-[#F4F4F5] sm:text-lg">
+                    <h3 className="font-display text-base font-bold leading-snug text-slate-950 dark:text-[#F8FAFC] sm:text-lg">
                       <button
                         type="button"
                         onClick={() => setSelectedProject(project)}
-                        className="text-left transition-colors hover:text-white focus-visible:outline-none focus-visible:underline cursor-pointer"
+                        className="text-left transition-colors hover:text-[#1D4ED8] focus-visible:outline-none focus-visible:underline cursor-pointer dark:hover:text-[#93C5FD]"
                       >
                         {project.title}
                       </button>
                     </h3>
 
-                    <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-[#A1A1AA] sm:text-[13px]">
+                    <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-slate-600 dark:text-[#94A3B8] sm:text-[13px]">
                       {project.shortSummary}
                     </p>
 
@@ -419,7 +417,7 @@ export function ProjectsSection() {
                       <button
                         type="button"
                         onClick={() => setSelectedProject(project)}
-                        className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-white/12 bg-white/[0.04] px-3.5 py-1.5 text-xs font-medium text-[#F4F4F5] transition-colors hover:border-white/30 hover:bg-white/[0.1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CBD5E1] cursor-pointer"
+                        className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-slate-300/85 bg-slate-100/80 px-3.5 py-1.5 text-xs font-medium text-slate-800 transition-colors hover:border-[#1D4ED8]/50 hover:bg-[#1D4ED8] hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] cursor-pointer dark:border-slate-700/70 dark:bg-slate-800/45 dark:text-[#E2E8F0] dark:hover:border-[#3B82F6]/50 dark:hover:bg-[#1D4ED8] dark:hover:text-white"
                       >
                         Details
                         <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
@@ -430,7 +428,7 @@ export function ProjectsSection() {
                           href={project.liveUrl}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex min-h-[36px] items-center gap-1 text-xs font-medium text-[#A1A1AA] transition-colors hover:text-[#F4F4F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CBD5E1]"
+                          className="inline-flex min-h-[36px] items-center gap-1 text-xs font-medium text-slate-600 transition-colors hover:text-[#1D4ED8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] dark:text-[#94A3B8] dark:hover:text-[#60A5FA]"
                         >
                           Live Demo
                           <ExternalLink className="h-3.5 w-3.5" />
@@ -462,34 +460,34 @@ export function ProjectsSection() {
                 <button
                   type="button"
                   onClick={() => setSelectedCert(cert)}
-                  className="group flex h-full w-full flex-col justify-between gap-5 p-5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#CBD5E1] cursor-pointer"
+                  className="group flex h-full w-full flex-col justify-between gap-5 p-5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#1D4ED8] cursor-pointer"
                 >
                   <div className="space-y-3.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-white/[0.05] text-[#F4F4F5]">
+                      <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-[#1D4ED8]/20 bg-[#1D4ED8]/10 text-[#1D4ED8] dark:border-[#3B82F6]/25 dark:bg-[#1D4ED8]/20 dark:text-[#60A5FA]">
                         <Award className="h-4 w-4" />
                       </span>
                       <Badge variant="subtle">{cert.year}</Badge>
                     </div>
 
                     <div className="space-y-1">
-                      <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#A1A1AA]">
+                      <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-slate-500 dark:text-[#94A3B8]">
                         {cert.category}
                       </p>
-                      <h3 className="font-display text-base font-bold text-[#F4F4F5]">
+                      <h3 className="font-display text-base font-bold text-slate-950 dark:text-[#F8FAFC]">
                         {cert.title}
                       </h3>
-                      <p className="text-xs font-medium text-[#CBD5E1]">
+                      <p className="text-xs font-medium text-[#1D4ED8] dark:text-[#93C5FD]">
                         {cert.issuer}
                       </p>
                     </div>
 
-                    <p className="line-clamp-3 text-xs leading-relaxed text-[#A1A1AA] sm:text-[13px]">
+                    <p className="line-clamp-3 text-xs leading-relaxed text-slate-600 dark:text-[#94A3B8] sm:text-[13px]">
                       {cert.summary}
                     </p>
                   </div>
 
-                  <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#D4D4D8] group-hover:text-white">
+                  <div className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-700 group-hover:text-[#1D4ED8] dark:text-[#CBD5E1] dark:group-hover:text-[#60A5FA]">
                     <span>Details</span>
                     <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
                   </div>
@@ -514,14 +512,14 @@ export function ProjectsSection() {
                 interactive
                 className="group flex flex-col items-center justify-center gap-3 p-5 text-center transition-transform duration-200 hover:-translate-y-1"
               >
-                <span className="inline-flex h-12 w-12 items-center justify-center rounded-xl border border-white/12 bg-white/[0.04] text-[#E4E4E7] transition-colors group-hover:border-white/30 group-hover:text-white">
+                <span className="inline-flex h-12 w-12 items-center justify-center rounded-xl border border-slate-200 bg-slate-100/80 text-slate-700 transition-colors group-hover:border-[#1D4ED8]/45 group-hover:text-[#1D4ED8] dark:border-slate-700/60 dark:bg-[#0A1120] dark:text-[#CBD5E1] dark:group-hover:border-[#3B82F6]/50 dark:group-hover:text-[#60A5FA]">
                   <TechStackIcon iconKey={tech.iconKey} />
                 </span>
                 <div className="space-y-0.5">
-                  <p className="font-display text-sm font-semibold text-[#F4F4F5]">
+                  <p className="font-display text-sm font-semibold text-slate-900 dark:text-[#F8FAFC]">
                     {tech.name}
                   </p>
-                  <p className="font-mono text-[10px] uppercase tracking-wider text-[#71717A]">
+                  <p className="font-mono text-[10px] uppercase tracking-wider text-slate-500 dark:text-[#64748B]">
                     {tech.category}
                   </p>
                 </div>
@@ -549,23 +547,23 @@ export function ProjectsSection() {
             setSelectedCert(null);
           }
         }}
-        className="fixed inset-0 m-auto max-h-[90svh] w-full max-w-lg overflow-visible bg-transparent p-4 text-[#F4F4F5] backdrop:bg-black/80 backdrop:backdrop-blur-sm"
+        className="fixed inset-0 m-auto max-h-[90svh] w-full max-w-lg overflow-visible bg-transparent p-4 text-slate-900 backdrop:bg-slate-950/65 backdrop:backdrop-blur-sm dark:text-[#F8FAFC] dark:backdrop:bg-[#020612]/80"
       >
         {selectedCert && (
-          <div className="relative w-full rounded-2xl border border-white/15 bg-[#0E1015] p-6 shadow-2xl sm:p-7">
+          <div className="relative w-full rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-slate-700/60 dark:bg-[#0B1221] sm:p-7">
             <button
               ref={certCloseBtnRef}
               type="button"
               onClick={() => setSelectedCert(null)}
               aria-label="Tutup detail sertifikat"
-              className="absolute right-4 top-4 inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/15 bg-white/[0.05] text-[#F4F4F5] hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CBD5E1] cursor-pointer"
+              className="absolute right-4 top-4 inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-300 bg-white/90 text-slate-800 hover:border-[#1D4ED8]/50 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] cursor-pointer dark:border-slate-700/70 dark:bg-[#060A14]/80 dark:text-[#F8FAFC] dark:hover:border-[#3B82F6]/60 dark:hover:bg-[#13203A]"
             >
               <X className="h-4 w-4" />
             </button>
 
             <div className="space-y-5">
               {selectedCert.image && (
-                <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-white/10 bg-[#07080B]">
+                <div className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-slate-200 bg-slate-100 dark:border-slate-800 dark:bg-[#060A14]">
                   <Image
                     src={selectedCert.image}
                     alt={selectedCert.title}
@@ -583,16 +581,16 @@ export function ProjectsSection() {
                 </div>
                 <h3
                   id="cert-modal-title"
-                  className="font-display text-xl font-bold text-[#F4F4F5]"
+                  className="font-display text-xl font-bold text-slate-950 dark:text-[#F8FAFC]"
                 >
                   {selectedCert.title}
                 </h3>
-                <p className="text-sm font-medium text-[#CBD5E1]">
+                <p className="text-sm font-medium text-[#1D4ED8] dark:text-[#93C5FD]">
                   {selectedCert.issuer}
                 </p>
               </div>
 
-              <p className="text-sm leading-relaxed text-[#A1A1AA]">
+              <p className="text-sm leading-relaxed text-slate-600 dark:text-[#94A3B8]">
                 {selectedCert.summary}
               </p>
 
@@ -601,7 +599,7 @@ export function ProjectsSection() {
                   href={selectedCert.credentialUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-[#F4F4F5] px-4 py-2 text-sm font-medium text-[#07080B] hover:bg-white"
+                  className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-[#1D4ED8] px-4 py-2 text-sm font-medium text-white hover:bg-[#1E40AF] dark:hover:bg-[#2563EB]"
                 >
                   Verifikasi Kredensial
                   <ExternalLink className="h-4 w-4" />

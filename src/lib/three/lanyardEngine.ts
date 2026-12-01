@@ -1,13 +1,66 @@
 import * as THREE from "three";
 import { SITE_CONFIG } from "@/config/site";
+import type { ThemeMode } from "@/lib/theme";
 import { drawMetallicRfLogo } from "@/lib/three/rfMonogramSvg";
 
-const CARD_WIDTH = 2.02;
-const CARD_HEIGHT = 3.04;
+const CARD_WIDTH = 2.04;
+const CARD_HEIGHT = 3.06;
 const CARD_RADIUS = 0.14;
-const CARD_DEPTH = 0.052;
-const STRAP_SEGMENTS = 28;
-const STRAP_HALF_WIDTH = 0.14;
+const CARD_DEPTH = 0.068;
+const STRAP_SEGMENTS = 30;
+const STRAP_HALF_WIDTH = 0.165;
+
+interface ThemeTextureBundle {
+  front: THREE.CanvasTexture;
+  back: THREE.CanvasTexture;
+  strap: THREE.CanvasTexture;
+}
+
+/**
+ * Studio Reflection Map prosedural agar klip krom & bevel kartu memantulkan cahaya nyata.
+ */
+function createStudioEnvironment(
+  renderer: THREE.WebGLRenderer
+): THREE.WebGLRenderTarget {
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  pmrem.compileEquirectangularShader();
+
+  const envScene = new THREE.Scene();
+  envScene.background = new THREE.Color(0x091326);
+
+  const disposables: { geo: THREE.BufferGeometry; mat: THREE.Material }[] = [];
+  const addPanel = (
+    color: number,
+    w: number,
+    h: number,
+    pos: [number, number, number]
+  ) => {
+    const geo = new THREE.PlaneGeometry(w, h);
+    const mat = new THREE.MeshBasicMaterial({
+      color,
+      side: THREE.DoubleSide,
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(pos[0], pos[1], pos[2]);
+    mesh.lookAt(0, 0, 0);
+    envScene.add(mesh);
+    disposables.push({ geo, mat });
+  };
+
+  addPanel(0xffffff, 9, 5, [-6, 7, 5]);
+  addPanel(0x93c5fd, 7, 9, [8, 2, 4]);
+  addPanel(0x1d4ed8, 8, 8, [5, -3, -7]);
+  addPanel(0xe0f2fe, 8, 4, [-6, -5, 4]);
+
+  const rt = pmrem.fromScene(envScene, 0.035);
+  for (const item of disposables) {
+    item.geo.dispose();
+    item.mat.dispose();
+  }
+  pmrem.dispose();
+
+  return rt;
+}
 
 function createRoundedRectShape(
   width: number,
@@ -37,7 +90,7 @@ function createNormalizedFaceGeometry(
   radius: number
 ): THREE.ShapeGeometry {
   const shape = createRoundedRectShape(width, height, radius);
-  const geometry = new THREE.ShapeGeometry(shape, 18);
+  const geometry = new THREE.ShapeGeometry(shape, 20);
   const posAttr = geometry.attributes.position;
   const uvs = new Float32Array(posAttr.count * 2);
 
@@ -71,7 +124,244 @@ function drawRoundedRectPath(
   ctx.closePath();
 }
 
-function createFrontCardTexture(maxAnisotropy: number): THREE.CanvasTexture {
+/**
+ * BumpMap & RoughnessMap prosedural untuk permukaan kartu:
+ * menghasilkan serat brushed halus, micro-grain tak rata, bingkai cekung, dan kontras matte vs glossy.
+ */
+function createCardSurfaceMaps(maxAnisotropy: number): {
+  bump: THREE.CanvasTexture;
+  roughness: THREE.CanvasTexture;
+} {
+  const width = 512;
+  const height = 768;
+
+  const bumpCanvas = document.createElement("canvas");
+  bumpCanvas.width = width;
+  bumpCanvas.height = height;
+  const bCtx = bumpCanvas.getContext("2d");
+
+  const roughCanvas = document.createElement("canvas");
+  roughCanvas.width = width;
+  roughCanvas.height = height;
+  const rCtx = roughCanvas.getContext("2d");
+
+  if (bCtx && rCtx) {
+    // Dasar bump netral (128) & roughness satin-matte (145)
+    bCtx.fillStyle = "rgb(128,128,128)";
+    bCtx.fillRect(0, 0, width, height);
+
+    rCtx.fillStyle = "rgb(155,155,155)";
+    rCtx.fillRect(0, 0, width, height);
+
+    // 1. Garis brushed anodized horizontal + mikro-grain deterministik
+    let seed = 4219;
+    const rand = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+
+    for (let y = 0; y < height; y += 2) {
+      const shade = Math.round(112 + rand() * 34);
+      bCtx.fillStyle = `rgb(${shade},${shade},${shade})`;
+      bCtx.fillRect(0, y, width, 1);
+
+      const rShade = Math.round(135 + rand() * 42);
+      rCtx.fillStyle = `rgb(${rShade},${rShade},${rShade})`;
+      rCtx.fillRect(0, y, width, 1);
+    }
+
+    // 2. Mikro-speckle (tekstur frosted PVC / matte metalik)
+    for (let i = 0; i < 4200; i += 1) {
+      const x = Math.floor(rand() * width);
+      const y = Math.floor(rand() * height);
+      const v = rand() > 0.5 ? 168 : 92;
+      bCtx.fillStyle = `rgba(${v},${v},${v},0.45)`;
+      bCtx.fillRect(x, y, 2, 2);
+    }
+
+    // 3. Motif kurva diagonal mengilap (roughness lebih rendah -> menangkap pantulan lampu saat diayun)
+    rCtx.save();
+    rCtx.beginPath();
+    rCtx.moveTo(0, height * 0.22);
+    rCtx.bezierCurveTo(
+      width * 0.4,
+      height * 0.08,
+      width * 0.65,
+      height * 0.36,
+      width,
+      height * 0.18
+    );
+    rCtx.lineTo(width, height * 0.48);
+    rCtx.bezierCurveTo(
+      width * 0.6,
+      height * 0.62,
+      width * 0.35,
+      height * 0.36,
+      0,
+      height * 0.52
+    );
+    rCtx.closePath();
+    rCtx.fillStyle = "rgba(58, 58, 58, 0.72)";
+    rCtx.fill();
+    rCtx.restore();
+
+    // 4. Alur bingkai dalam terukir (engraved groove pada bumpMap)
+    drawRoundedRectPath(bCtx, 20, 20, width - 40, height - 40, 22);
+    bCtx.strokeStyle = "rgb(55,55,55)";
+    bCtx.lineWidth = 4;
+    bCtx.stroke();
+
+    drawRoundedRectPath(rCtx, 16, 16, width - 32, height - 32, 24);
+    rCtx.strokeStyle = "rgb(45,45,45)";
+    rCtx.lineWidth = 6;
+    rCtx.stroke();
+
+    // 5. Area slot gantungan cekung dalam
+    drawRoundedRectPath(bCtx, width / 2 - 48, 38, 96, 18, 9);
+    bCtx.fillStyle = "rgb(18,18,18)";
+    bCtx.fill();
+
+    // 6. Embos halus pada area logo tengah & strip barcode
+    drawRoundedRectPath(bCtx, 52, 130, width - 104, 240, 18);
+    bCtx.strokeStyle = "rgb(175,175,175)";
+    bCtx.lineWidth = 2;
+    bCtx.stroke();
+  }
+
+  const bump = new THREE.CanvasTexture(bumpCanvas);
+  bump.anisotropy = maxAnisotropy;
+  bump.needsUpdate = true;
+
+  const roughness = new THREE.CanvasTexture(roughCanvas);
+  roughness.anisotropy = maxAnisotropy;
+  roughness.needsUpdate = true;
+
+  return { bump, roughness };
+}
+
+/**
+ * BumpMap brushed metal untuk hardware klip krom.
+ */
+function createMetalBumpMap(maxAnisotropy: number): THREE.CanvasTexture {
+  const size = 256;
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d");
+
+  if (ctx) {
+    ctx.fillStyle = "rgb(128,128,128)";
+    ctx.fillRect(0, 0, size, size);
+    let seed = 9187;
+    const rand = () => {
+      seed = (seed * 16807) % 2147483647;
+      return (seed - 1) / 2147483646;
+    };
+    for (let y = 0; y < size; y += 1) {
+      const v = Math.round(105 + rand() * 48);
+      ctx.fillStyle = `rgb(${v},${v},${v})`;
+      ctx.fillRect(0, y, size, 1);
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = maxAnisotropy;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+/**
+ * Melukis motif latar gelombang, garis arsitektural, dan micro-grain pada permukaan kartu.
+ */
+function drawCardPatternMotif(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  height: number,
+  isLight: boolean
+): void {
+  // 1. Motif kurva gelombang bertingkat (sesuai kedua referensi visual)
+  ctx.save();
+  ctx.beginPath();
+  ctx.moveTo(-40, height * 0.3);
+  ctx.bezierCurveTo(
+    width * 0.34,
+    height * 0.14,
+    width * 0.66,
+    height * 0.42,
+    width + 40,
+    height * 0.22
+  );
+  ctx.lineTo(width + 40, height * 0.66);
+  ctx.bezierCurveTo(
+    width * 0.62,
+    height * 0.78,
+    width * 0.32,
+    height * 0.52,
+    -40,
+    height * 0.72
+  );
+  ctx.closePath();
+
+  const waveGrad = ctx.createLinearGradient(0, height * 0.18, width, height * 0.74);
+  if (isLight) {
+    waveGrad.addColorStop(0, "rgba(56, 189, 248, 0.22)");
+    waveGrad.addColorStop(0.5, "rgba(29, 99, 237, 0.12)");
+    waveGrad.addColorStop(1, "rgba(186, 230, 253, 0.28)");
+  } else {
+    waveGrad.addColorStop(0, "rgba(37, 99, 235, 0.34)");
+    waveGrad.addColorStop(0.5, "rgba(14, 165, 233, 0.14)");
+    waveGrad.addColorStop(1, "rgba(29, 78, 216, 0.32)");
+  }
+  ctx.fillStyle = waveGrad;
+  ctx.fill();
+
+  // Garis tepi pita gelombang tipis
+  ctx.strokeStyle = isLight
+    ? "rgba(29, 99, 237, 0.22)"
+    : "rgba(96, 165, 250, 0.35)";
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+  ctx.restore();
+
+  // 2. Motif lengkung kontur sekunder (kanan-bawah)
+  ctx.save();
+  ctx.strokeStyle = isLight
+    ? "rgba(29, 78, 216, 0.13)"
+    : "rgba(125, 211, 252, 0.18)";
+  ctx.lineWidth = 2;
+  for (let i = 0; i < 4; i += 1) {
+    ctx.beginPath();
+    ctx.arc(width * 0.88, height * 0.84, 190 + i * 64, Math.PI * 0.9, Math.PI * 1.72);
+    ctx.stroke();
+  }
+  ctx.restore();
+
+  // 3. Motif titik grid arsitektural di area atas & bawah
+  ctx.fillStyle = isLight
+    ? "rgba(30, 58, 138, 0.085)"
+    : "rgba(147, 197, 253, 0.12)";
+  for (let x = 96; x < width - 90; x += 42) {
+    for (let y = 175; y < 740; y += 42) {
+      ctx.fillRect(x, y, 3, 3);
+    }
+  }
+
+  // 4. Tekstur serat brushed horizontal nyata (mengembalikan feel tekstur sebelumnya)
+  ctx.fillStyle = isLight
+    ? "rgba(15, 23, 42, 0.026)"
+    : "rgba(224, 242, 254, 0.032)";
+  for (let y = 0; y < height; y += 5) {
+    ctx.fillRect(0, y, width, 1.5);
+  }
+}
+
+function createFrontCardTexture(
+  maxAnisotropy: number,
+  theme: ThemeMode
+): THREE.CanvasTexture {
+  const isLight = theme === "light";
   const width = 1024;
   const height = 1536;
   const canvas = document.createElement("canvas");
@@ -80,118 +370,158 @@ function createFrontCardTexture(maxAnisotropy: number): THREE.CanvasTexture {
   const ctx = canvas.getContext("2d");
 
   if (ctx) {
+    // 1. Dasar gradasi Frosted Ice-White (Light) vs Deep Sapphire Carbon (Dark)
     const bgGrad = ctx.createLinearGradient(0, 0, width, height);
-    bgGrad.addColorStop(0, "#14161D");
-    bgGrad.addColorStop(0.5, "#0D0F14");
-    bgGrad.addColorStop(1, "#08090D");
+    if (isLight) {
+      bgGrad.addColorStop(0, "#FFFFFF");
+      bgGrad.addColorStop(0.48, "#EFF6FF");
+      bgGrad.addColorStop(1, "#D6E8FF");
+    } else {
+      bgGrad.addColorStop(0, "#102552");
+      bgGrad.addColorStop(0.45, "#071024");
+      bgGrad.addColorStop(1, "#0C214D");
+    }
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, width, height);
 
-    ctx.fillStyle = "rgba(255, 255, 255, 0.012)";
-    for (let y = 0; y < height; y += 6) {
-      ctx.fillRect(0, y, width, 1);
-    }
+    // 2. Motif gelombang, kontur, grid mikro & serat brushed
+    drawCardPatternMotif(ctx, width, height, isLight);
 
-    const sheen = ctx.createRadialGradient(210, 200, 20, 210, 200, 740);
-    sheen.addColorStop(0, "rgba(255, 255, 255, 0.075)");
-    sheen.addColorStop(0.55, "rgba(203, 213, 225, 0.02)");
-    sheen.addColorStop(1, "rgba(255, 255, 255, 0)");
+    // 3. Kilau kaca diagonal sudut kiri atas
+    const sheen = ctx.createRadialGradient(200, 190, 20, 200, 190, 740);
+    if (isLight) {
+      sheen.addColorStop(0, "rgba(255, 255, 255, 0.78)");
+      sheen.addColorStop(0.5, "rgba(186, 230, 253, 0.14)");
+      sheen.addColorStop(1, "rgba(255, 255, 255, 0)");
+    } else {
+      sheen.addColorStop(0, "rgba(96, 165, 250, 0.24)");
+      sheen.addColorStop(0.5, "rgba(29, 78, 216, 0.06)");
+      sheen.addColorStop(1, "rgba(7, 16, 36, 0)");
+    }
     ctx.fillStyle = sheen;
     ctx.fillRect(0, 0, width, height);
 
-    drawRoundedRectPath(ctx, 42, 42, width - 84, height - 84, 44);
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.13)";
-    ctx.lineWidth = 2.5;
+    // 4. Bingkai dalam & bingkai tepi kaca berlapis
+    drawRoundedRectPath(ctx, 22, 22, width - 44, height - 44, 52);
+    const rimGrad = ctx.createLinearGradient(0, 0, width, height);
+    if (isLight) {
+      rimGrad.addColorStop(0, "rgba(255, 255, 255, 0.95)");
+      rimGrad.addColorStop(0.5, "rgba(96, 165, 250, 0.65)");
+      rimGrad.addColorStop(1, "rgba(29, 99, 237, 0.55)");
+    } else {
+      rimGrad.addColorStop(0, "rgba(125, 211, 252, 0.8)");
+      rimGrad.addColorStop(0.45, "rgba(37, 99, 235, 0.45)");
+      rimGrad.addColorStop(1, "rgba(96, 165, 250, 0.82)");
+    }
+    ctx.strokeStyle = rimGrad;
+    ctx.lineWidth = 6;
     ctx.stroke();
 
-    drawRoundedRectPath(ctx, width / 2 - 96, 84, 192, 34, 17);
-    ctx.fillStyle = "#040507";
-    ctx.fill();
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.2)";
-    ctx.lineWidth = 2.5;
-    ctx.stroke();
-
-    ctx.fillStyle = "#9CA3AF";
-    ctx.font = "600 24px ui-monospace, SFMono-Regular, Menlo, monospace";
-    ctx.textAlign = "left";
-    ctx.fillText("STUDIO PASS", 92, 194);
-    ctx.textAlign = "right";
-    ctx.fillText("EDITION // 01", width - 92, 194);
-
-    ctx.fillStyle = "rgba(255, 255, 255, 0.08)";
-    ctx.fillRect(92, 224, width - 184, 2);
-
-    const boxX = 92;
-    const boxY = 266;
-    const boxW = width - 184;
-    const boxH = 500;
-
-    drawRoundedRectPath(ctx, boxX, boxY, boxW, boxH, 34);
-    const panelGrad = ctx.createRadialGradient(
-      boxX + boxW / 2,
-      boxY + boxH / 2,
-      40,
-      boxX + boxW / 2,
-      boxY + boxH / 2,
-      440
-    );
-    panelGrad.addColorStop(0, "#1B1E27");
-    panelGrad.addColorStop(1, "#0B0D12");
-    ctx.fillStyle = panelGrad;
-    ctx.fill();
-
-    drawMetallicRfLogo(ctx, boxX, boxY, boxW, boxH, 1);
-
-    drawRoundedRectPath(ctx, boxX, boxY, boxW, boxH, 34);
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.11)";
+    drawRoundedRectPath(ctx, 44, 44, width - 88, height - 88, 40);
+    ctx.strokeStyle = isLight
+      ? "rgba(29, 78, 216, 0.18)"
+      : "rgba(147, 197, 253, 0.2)";
     ctx.lineWidth = 2;
     ctx.stroke();
 
+    // 5. Slot lubang klip atas
+    drawRoundedRectPath(ctx, width / 2 - 96, 76, 192, 34, 17);
+    ctx.fillStyle = isLight ? "#B8C7DC" : "#030712";
+    ctx.fill();
+    ctx.strokeStyle = isLight
+      ? "rgba(71, 85, 105, 0.55)"
+      : "rgba(96, 165, 250, 0.5)";
+    ctx.lineWidth = 3;
+    ctx.stroke();
+
+    // 6. Header mikro (Studio Pass // Edition 01)
+    ctx.fillStyle = isLight ? "#475569" : "#94A3B8";
+    ctx.font = "600 22px ui-monospace, SFMono-Regular, Menlo, monospace";
     ctx.textAlign = "left";
-    ctx.fillStyle = "#E4E4E7";
-    ctx.font = '700 82px "Space Grotesk", system-ui, -apple-system, sans-serif';
-    ctx.fillText("RIZZFLOW", 92, 892);
+    ctx.fillText("STUDIO PASS", 96, 178);
+    ctx.textAlign = "right";
+    ctx.fillStyle = isLight ? "#1D63ED" : "#60A5FA";
+    ctx.fillText("EDITION // 01", width - 96, 178);
 
-    ctx.fillStyle = "#9CA3AF";
-    ctx.font = "500 28px ui-monospace, SFMono-Regular, Menlo, monospace";
-    ctx.fillText("MICRO WEB APP BUILDER", 94, 944);
+    ctx.fillStyle = isLight
+      ? "rgba(29, 78, 216, 0.16)"
+      : "rgba(147, 197, 253, 0.18)";
+    ctx.fillRect(96, 202, width - 192, 2);
 
-    ctx.fillStyle = "rgba(255, 255, 255, 0.09)";
-    ctx.fillRect(92, 994, width - 184, 2);
+    // 7. Logo Pita 3D "RF" dengan halo lembut di belakangnya
+    const logoHalo = ctx.createRadialGradient(
+      width / 2,
+      476,
+      20,
+      width / 2,
+      476,
+      320
+    );
+    if (isLight) {
+      logoHalo.addColorStop(0, "rgba(255, 255, 255, 0.82)");
+      logoHalo.addColorStop(1, "rgba(255, 255, 255, 0)");
+    } else {
+      logoHalo.addColorStop(0, "rgba(37, 99, 235, 0.34)");
+      logoHalo.addColorStop(1, "rgba(7, 16, 36, 0)");
+    }
+    ctx.fillStyle = logoHalo;
+    ctx.fillRect(100, 220, width - 200, 520);
 
-    const col1X = 92;
-    const col2X = 548;
+    drawMetallicRfLogo(ctx, 132, 240, width - 264, 468, 1, theme);
+
+    // 8. Identitas RizzFlow
+    ctx.textAlign = "left";
+    ctx.fillStyle = isLight ? "#0B1221" : "#FFFFFF";
+    ctx.font = '700 84px "Space Grotesk", system-ui, -apple-system, sans-serif';
+    ctx.fillText("RIZZFLOW", 98, 868);
+
+    ctx.fillStyle = isLight ? "#1D63ED" : "#60A5FA";
+    ctx.font = "600 28px ui-monospace, SFMono-Regular, Menlo, monospace";
+    ctx.fillText("MICRO WEB APP BUILDER", 100, 918);
+
+    ctx.fillStyle = isLight
+      ? "rgba(29, 78, 216, 0.16)"
+      : "rgba(147, 197, 253, 0.18)";
+    ctx.fillRect(98, 962, width - 196, 2);
+
+    // 9. Spesifikasi ringkas 2 kolom
+    const col1X = 98;
+    const col2X = 550;
 
     const drawSpec = (x: number, y: number, label: string, value: string) => {
-      ctx.fillStyle = "#71717A";
-      ctx.font = "500 22px ui-monospace, SFMono-Regular, Menlo, monospace";
+      ctx.fillStyle = isLight ? "#2563EB" : "#7DD3FC";
+      ctx.font = "600 21px ui-monospace, SFMono-Regular, Menlo, monospace";
       ctx.fillText(label, x, y);
-      ctx.fillStyle = "#D4D4D8";
-      ctx.font = "600 32px system-ui, -apple-system, sans-serif";
-      ctx.fillText(value, x, y + 46);
+      ctx.fillStyle = isLight ? "#0B1221" : "#F8FAFC";
+      ctx.font = "600 34px system-ui, -apple-system, sans-serif";
+      ctx.fillText(value, x, y + 44);
     };
 
-    drawSpec(col1X, 1062, "DELIVERY", "1–5 Days");
-    drawSpec(col2X, 1062, "FOCUS", "Micro Web");
-    drawSpec(col1X, 1182, "BUILDER", SITE_CONFIG.creatorName);
-    drawSpec(col2X, 1182, "EDITION", "Portfolio");
+    drawSpec(col1X, 1028, "DELIVERY", "1–5 Days");
+    drawSpec(col2X, 1028, "FOCUS", "Micro Web");
+    drawSpec(col1X, 1156, "BUILDER", SITE_CONFIG.creatorName);
+    drawSpec(col2X, 1156, "EDITION", "Portfolio");
 
-    const barY = 1324;
+    // 10. Barcode crisp + serial
+    const barY = 1316;
     const barPattern = [
-      4, 2, 6, 3, 2, 5, 2, 4, 3, 6, 2, 3, 5, 2, 4, 2, 6, 3, 4, 2, 5, 3, 2, 4,
+      5, 2, 7, 3, 2, 6, 2, 4, 3, 7, 2, 4, 6, 2, 5, 2, 7, 3, 5, 2, 6, 3, 2, 5, 3,
+      6, 2, 4,
     ];
-    let barX = 92;
-    ctx.fillStyle = "rgba(212, 212, 216, 0.55)";
+    let barX = 98;
+    ctx.fillStyle = isLight
+      ? "rgba(15, 23, 42, 0.78)"
+      : "rgba(224, 242, 254, 0.75)";
     for (let i = 0; i < barPattern.length; i += 1) {
-      const w = barPattern[i] * 2.4;
-      ctx.fillRect(barX, barY, w, 64);
-      barX += w + 8;
+      const w = barPattern[i] * 2.2;
+      ctx.fillRect(barX, barY, w, 72);
+      barX += w + 7;
     }
 
     ctx.textAlign = "right";
-    ctx.fillStyle = "#71717A";
-    ctx.font = "500 24px ui-monospace, SFMono-Regular, Menlo, monospace";
-    ctx.fillText(`RF-${SITE_CONFIG.copyrightYear}-ID`, width - 92, barY + 40);
+    ctx.fillStyle = isLight ? "#475569" : "#93C5FD";
+    ctx.font = "600 24px ui-monospace, SFMono-Regular, Menlo, monospace";
+    ctx.fillText(`RF-${SITE_CONFIG.copyrightYear}`, width - 98, barY + 46);
   }
 
   const texture = new THREE.CanvasTexture(canvas);
@@ -201,7 +531,11 @@ function createFrontCardTexture(maxAnisotropy: number): THREE.CanvasTexture {
   return texture;
 }
 
-function createBackCardTexture(maxAnisotropy: number): THREE.CanvasTexture {
+function createBackCardTexture(
+  maxAnisotropy: number,
+  theme: ThemeMode
+): THREE.CanvasTexture {
+  const isLight = theme === "light";
   const width = 1024;
   const height = 1536;
   const canvas = document.createElement("canvas");
@@ -211,36 +545,47 @@ function createBackCardTexture(maxAnisotropy: number): THREE.CanvasTexture {
 
   if (ctx) {
     const bgGrad = ctx.createLinearGradient(0, 0, width, height);
-    bgGrad.addColorStop(0, "#12141B");
-    bgGrad.addColorStop(1, "#08090D");
+    if (isLight) {
+      bgGrad.addColorStop(0, "#FFFFFF");
+      bgGrad.addColorStop(1, "#D6E8FF");
+    } else {
+      bgGrad.addColorStop(0, "#102552");
+      bgGrad.addColorStop(1, "#071024");
+    }
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, width, height);
 
-    drawRoundedRectPath(ctx, 42, 42, width - 84, height - 84, 44);
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.12)";
-    ctx.lineWidth = 2.5;
+    drawCardPatternMotif(ctx, width, height, isLight);
+
+    drawRoundedRectPath(ctx, 22, 22, width - 44, height - 44, 52);
+    ctx.strokeStyle = isLight
+      ? "rgba(96, 165, 250, 0.65)"
+      : "rgba(96, 165, 250, 0.62)";
+    ctx.lineWidth = 6;
     ctx.stroke();
 
-    drawRoundedRectPath(ctx, width / 2 - 96, 84, 192, 34, 17);
-    ctx.fillStyle = "#040507";
+    drawRoundedRectPath(ctx, width / 2 - 96, 76, 192, 34, 17);
+    ctx.fillStyle = isLight ? "#B8C7DC" : "#030712";
     ctx.fill();
-    ctx.strokeStyle = "rgba(255, 255, 255, 0.2)";
-    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = isLight
+      ? "rgba(71, 85, 105, 0.55)"
+      : "rgba(96, 165, 250, 0.5)";
+    ctx.lineWidth = 3;
     ctx.stroke();
 
-    drawMetallicRfLogo(ctx, 182, 420, width - 364, 380, 0.45);
+    drawMetallicRfLogo(ctx, 172, 410, width - 344, 410, 0.78, theme);
 
     ctx.textAlign = "center";
-    ctx.fillStyle = "#D4D4D8";
-    ctx.font = '600 34px "Space Grotesk", system-ui, sans-serif';
-    ctx.fillText("RIZZFLOW", width / 2, height / 2 + 160);
+    ctx.fillStyle = isLight ? "#0B1221" : "#F8FAFC";
+    ctx.font = '700 42px "Space Grotesk", system-ui, sans-serif';
+    ctx.fillText("RIZZFLOW", width / 2, height / 2 + 170);
 
-    ctx.fillStyle = "#71717A";
-    ctx.font = "500 22px ui-monospace, SFMono-Regular, Menlo, monospace";
+    ctx.fillStyle = isLight ? "#1D63ED" : "#60A5FA";
+    ctx.font = "600 22px ui-monospace, SFMono-Regular, Menlo, monospace";
     ctx.fillText(
-      "CRAFT OVER TEMPLATES · MOBILE-FIRST · 1–5 DAYS",
+      "CRAFT OVER TEMPLATES · MOBILE FRIENDLY · 1–5 DAYS",
       width / 2,
-      height / 2 + 214
+      height / 2 + 224
     );
   }
 
@@ -251,7 +596,15 @@ function createBackCardTexture(maxAnisotropy: number): THREE.CanvasTexture {
   return texture;
 }
 
-function createStrapTexture(maxAnisotropy: number): THREE.CanvasTexture {
+/**
+ * Tekstur warna tali nilon anyaman kasar + jahitan ganda + tulisan RIZZFLOW tebal & kontras.
+ */
+function createStrapTexture(
+  maxAnisotropy: number,
+  theme: ThemeMode,
+  repeatY: number
+): THREE.CanvasTexture {
+  const isLight = theme === "light";
   const width = 256;
   const height = 1024;
   const canvas = document.createElement("canvas");
@@ -260,29 +613,79 @@ function createStrapTexture(maxAnisotropy: number): THREE.CanvasTexture {
   const ctx = canvas.getContext("2d");
 
   if (ctx) {
-    ctx.fillStyle = "#101218";
+    // 1. Dasar biru royal dengan shading melintang agar kain terasa bervolume
+    const fabricGrad = ctx.createLinearGradient(0, 0, width, 0);
+    if (isLight) {
+      fabricGrad.addColorStop(0, "#1E3A8A");
+      fabricGrad.addColorStop(0.22, "#1D4ED8");
+      fabricGrad.addColorStop(0.5, "#2563EB");
+      fabricGrad.addColorStop(0.78, "#1D4ED8");
+      fabricGrad.addColorStop(1, "#172554");
+    } else {
+      fabricGrad.addColorStop(0, "#0A1738");
+      fabricGrad.addColorStop(0.22, "#16357A");
+      fabricGrad.addColorStop(0.5, "#1D4ED8");
+      fabricGrad.addColorStop(0.78, "#16357A");
+      fabricGrad.addColorStop(1, "#08122B");
+    }
+    ctx.fillStyle = fabricGrad;
     ctx.fillRect(0, 0, width, height);
 
-    ctx.fillStyle = "rgba(255, 255, 255, 0.03)";
-    for (let y = 0; y < height; y += 8) {
-      ctx.fillRect(0, y, width, 2);
+    // 2. Pola anyaman nilon herringbone / ribbed twill yang tegas & terlihat jelas
+    for (let y = 0; y < height; y += 6) {
+      ctx.fillStyle =
+        y % 12 === 0 ? "rgba(255, 255, 255, 0.13)" : "rgba(2, 6, 23, 0.22)";
+      ctx.fillRect(0, y, width, 3);
     }
 
-    ctx.fillStyle = "rgba(255, 255, 255, 0.13)";
-    ctx.fillRect(14, 0, 3, height);
-    ctx.fillRect(width - 17, 0, 3, height);
+    ctx.strokeStyle = "rgba(255, 255, 255, 0.11)";
+    ctx.lineWidth = 2;
+    for (let y = -width; y < height + width; y += 12) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(width / 2, y + 36);
+      ctx.lineTo(width, y);
+      ctx.stroke();
+    }
 
+    // 3. Jahitan ganda (double-stitch putus-putus) di sepanjang tepi kiri & kanan
     ctx.save();
-    ctx.fillStyle = "rgba(212, 212, 216, 0.45)";
-    ctx.font = "600 36px ui-monospace, SFMono-Regular, Menlo, monospace";
+    ctx.strokeStyle = isLight
+      ? "rgba(224, 242, 254, 0.78)"
+      : "rgba(147, 197, 253, 0.72)";
+    ctx.lineWidth = 3;
+    ctx.setLineDash([12, 8]);
+    for (const xPos of [16, 26, width - 26, width - 16]) {
+      ctx.beginPath();
+      ctx.moveTo(xPos, 0);
+      ctx.lineTo(xPos, height);
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // 4. Tulisan "RIZZFLOW" tebal, solid, tajam seperti sablon karet timbul
+    ctx.save();
+    ctx.font = '700 46px "Space Grotesk", system-ui, sans-serif';
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
 
-    for (let y = 160; y < height; y += 340) {
+    for (let y = 175; y < height; y += 340) {
       ctx.save();
       ctx.translate(width / 2, y);
       ctx.rotate(-Math.PI / 2);
+
+      // Bayangan bawah sablon agar tampak terangkat dari serat kain
+      ctx.fillStyle = "rgba(2, 6, 23, 0.55)";
+      ctx.fillText("RIZZFLOW", 3, 3);
+
+      // Isi huruf putih terang kontras tinggi
+      ctx.fillStyle = "#F8FAFC";
       ctx.fillText("RIZZFLOW", 0, 0);
+
+      // Garis tepi super halus
+      ctx.strokeStyle = "rgba(186, 230, 253, 0.45)";
+      ctx.lineWidth = 1;
+      ctx.strokeText("RIZZFLOW", 0, 0);
       ctx.restore();
     }
     ctx.restore();
@@ -292,10 +695,109 @@ function createStrapTexture(maxAnisotropy: number): THREE.CanvasTexture {
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.wrapS = THREE.ClampToEdgeWrapping;
   texture.wrapT = THREE.RepeatWrapping;
-  texture.repeat.set(1, 1.8);
+  texture.repeat.set(1, repeatY);
   texture.anisotropy = maxAnisotropy;
   texture.needsUpdate = true;
   return texture;
+}
+
+/**
+ * BumpMap & RoughnessMap untuk tali:
+ * serat nilon terasa berlubang/kasar (matte) sedangkan sablon "RIZZFLOW" timbul & semi-glossy.
+ */
+function createStrapSurfaceMaps(
+  maxAnisotropy: number,
+  repeatY: number
+): { bump: THREE.CanvasTexture; roughness: THREE.CanvasTexture } {
+  const width = 256;
+  const height = 1024;
+
+  const bumpCanvas = document.createElement("canvas");
+  bumpCanvas.width = width;
+  bumpCanvas.height = height;
+  const bCtx = bumpCanvas.getContext("2d");
+
+  const roughCanvas = document.createElement("canvas");
+  roughCanvas.width = width;
+  roughCanvas.height = height;
+  const rCtx = roughCanvas.getContext("2d");
+
+  if (bCtx && rCtx) {
+    // Kain dasar: bump sedang, roughness sangat tinggi (matte kain nilon)
+    bCtx.fillStyle = "rgb(110,110,110)";
+    bCtx.fillRect(0, 0, width, height);
+
+    rCtx.fillStyle = "rgb(232,232,232)";
+    rCtx.fillRect(0, 0, width, height);
+
+    // Serat horizontal & herringbone pada bumpMap
+    for (let y = 0; y < height; y += 6) {
+      bCtx.fillStyle = y % 12 === 0 ? "rgb(185,185,185)" : "rgb(55,55,55)";
+      bCtx.fillRect(0, y, width, 3);
+    }
+
+    bCtx.strokeStyle = "rgb(210,210,210)";
+    bCtx.lineWidth = 2;
+    for (let y = -width; y < height + width; y += 12) {
+      bCtx.beginPath();
+      bCtx.moveTo(0, y);
+      bCtx.lineTo(width / 2, y + 36);
+      bCtx.lineTo(width, y);
+      bCtx.stroke();
+    }
+
+    // Jahitan tepi timbul pada bumpMap
+    bCtx.save();
+    bCtx.strokeStyle = "rgb(245,245,245)";
+    bCtx.lineWidth = 3.5;
+    bCtx.setLineDash([12, 8]);
+    for (const xPos of [16, 26, width - 26, width - 16]) {
+      bCtx.beginPath();
+      bCtx.moveTo(xPos, 0);
+      bCtx.lineTo(xPos, height);
+      bCtx.stroke();
+    }
+    bCtx.restore();
+
+    // Sablon teks RIZZFLOW: sangat timbul di bumpMap & lebih mengilap (gelap) di roughnessMap
+    for (let y = 175; y < height; y += 340) {
+      bCtx.save();
+      bCtx.translate(width / 2, y);
+      bCtx.rotate(-Math.PI / 2);
+      bCtx.font = '700 46px "Space Grotesk", system-ui, sans-serif';
+      bCtx.textAlign = "center";
+      bCtx.textBaseline = "middle";
+      bCtx.fillStyle = "rgb(255,255,255)";
+      bCtx.fillText("RIZZFLOW", 0, 0);
+      bCtx.restore();
+
+      rCtx.save();
+      rCtx.translate(width / 2, y);
+      rCtx.rotate(-Math.PI / 2);
+      rCtx.font = '700 46px "Space Grotesk", system-ui, sans-serif';
+      rCtx.textAlign = "center";
+      rCtx.textBaseline = "middle";
+      rCtx.fillStyle = "rgb(75,75,75)";
+      rCtx.fillText("RIZZFLOW", 0, 0);
+      rCtx.restore();
+    }
+  }
+
+  const bump = new THREE.CanvasTexture(bumpCanvas);
+  bump.wrapS = THREE.ClampToEdgeWrapping;
+  bump.wrapT = THREE.RepeatWrapping;
+  bump.repeat.set(1, repeatY);
+  bump.anisotropy = maxAnisotropy;
+  bump.needsUpdate = true;
+
+  const roughness = new THREE.CanvasTexture(roughCanvas);
+  roughness.wrapS = THREE.ClampToEdgeWrapping;
+  roughness.wrapT = THREE.RepeatWrapping;
+  roughness.repeat.set(1, repeatY);
+  roughness.anisotropy = maxAnisotropy;
+  roughness.needsUpdate = true;
+
+  return { bump, roughness };
 }
 
 export class LanyardEngine {
@@ -303,16 +805,36 @@ export class LanyardEngine {
   private readonly scene: THREE.Scene;
   private readonly camera: THREE.PerspectiveCamera;
   private readonly renderer: THREE.WebGLRenderer;
+  private readonly envRenderTarget: THREE.WebGLRenderTarget;
   private readonly cardGroup: THREE.Group;
   private readonly strapGeometry: THREE.PlaneGeometry;
-  private readonly strapTexture: THREE.CanvasTexture;
+
+  private readonly bodyMat: THREE.MeshPhysicalMaterial;
+  private readonly frontMat: THREE.MeshPhysicalMaterial;
+  private readonly backMat: THREE.MeshPhysicalMaterial;
+  private readonly metalMat: THREE.MeshStandardMaterial;
+  private readonly darkMetalMat: THREE.MeshStandardMaterial;
+  private readonly strapMat: THREE.MeshStandardMaterial;
+  private readonly cuffFabricMat: THREE.MeshStandardMaterial;
+
+  private readonly strapBumpTex: THREE.CanvasTexture;
+  private readonly strapRoughTex: THREE.CanvasTexture;
+
+  private readonly ambientLight: THREE.AmbientLight;
+  private readonly keyLight: THREE.DirectionalLight;
+  private readonly rimLight: THREE.DirectionalLight;
   private readonly specularLight: THREE.PointLight;
+
   private readonly raycaster = new THREE.Raycaster();
   private readonly dragPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
 
   private readonly geometries: THREE.BufferGeometry[] = [];
   private readonly materials: THREE.Material[] = [];
   private readonly textures: THREE.Texture[] = [];
+  private readonly maxAnisotropy: number;
+  private readonly themeBundles: Partial<Record<ThemeMode, ThemeTextureBundle>> =
+    {};
+  private strapRepeatY = 1.8;
 
   private rafId: number | null = null;
   private lastTime: number;
@@ -351,7 +873,7 @@ export class LanyardEngine {
     new THREE.Vector3()
   );
 
-  constructor(container: HTMLElement) {
+  constructor(container: HTMLElement, initialTheme: ThemeMode = "dark") {
     this.container = container;
     this.lastTime = performance.now();
     this.isTabHidden = document.visibilityState === "hidden";
@@ -370,7 +892,7 @@ export class LanyardEngine {
     });
     this.renderer.setClearColor(0x000000, 0);
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.08;
+    this.renderer.toneMappingExposure = 1.06;
 
     const maxDpr = isMobile
       ? SITE_CONFIG.particleConfig.mobileMaxDpr
@@ -383,26 +905,53 @@ export class LanyardEngine {
     this.renderer.domElement.style.height = "100%";
     this.container.appendChild(this.renderer.domElement);
 
-    const maxAnisotropy = Math.min(
+    this.envRenderTarget = createStudioEnvironment(this.renderer);
+    this.scene.environment = this.envRenderTarget.texture;
+
+    this.maxAnisotropy = Math.min(
       this.renderer.capabilities.getMaxAnisotropy(),
       8
     );
 
-    const ambient = new THREE.AmbientLight(0xffffff, 0.7);
-    const keyLight = new THREE.DirectionalLight(0xffffff, 1.95);
-    keyLight.position.set(-2.5, 4.8, 5.5);
+    // Pencahayaan 3-titik tajam agar bumpMap, klip logam, & anyaman kain muncul kuat
+    this.ambientLight = new THREE.AmbientLight(0xdbeafe, 0.58);
+    this.keyLight = new THREE.DirectionalLight(0xffffff, 2.15);
+    this.keyLight.position.set(-3.2, 5.2, 5.2);
 
-    const rimLight = new THREE.DirectionalLight(0xe4e4e7, 1.35);
-    rimLight.position.set(4.2, 1.4, -3.5);
+    this.rimLight = new THREE.DirectionalLight(0x60a5fa, 1.65);
+    this.rimLight.position.set(4.5, 1.6, -3.2);
 
-    this.specularLight = new THREE.PointLight(0xffffff, 1.2, 16);
-    this.specularLight.position.set(1.6, 1.4, 4.4);
+    this.specularLight = new THREE.PointLight(0xffffff, 1.55, 18);
+    this.specularLight.position.set(1.6, 1.6, 4.2);
 
-    this.scene.add(ambient, keyLight, rimLight, this.specularLight);
+    this.scene.add(
+      this.ambientLight,
+      this.keyLight,
+      this.rimLight,
+      this.specularLight
+    );
 
     this.cardGroup = new THREE.Group();
     this.scene.add(this.cardGroup);
 
+    // Peta permukaan (Bump + Roughness) untuk kartu, metal, dan tali
+    const cardMaps = createCardSurfaceMaps(this.maxAnisotropy);
+    const metalBump = createMetalBumpMap(this.maxAnisotropy);
+    const strapMaps = createStrapSurfaceMaps(
+      this.maxAnisotropy,
+      this.strapRepeatY
+    );
+    this.strapBumpTex = strapMaps.bump;
+    this.strapRoughTex = strapMaps.roughness;
+    this.textures.push(
+      cardMaps.bump,
+      cardMaps.roughness,
+      metalBump,
+      strapMaps.bump,
+      strapMaps.roughness
+    );
+
+    // 1. Bodi Kartu Tebal Berbevel (Protective Frame)
     const bodyShape = createRoundedRectShape(
       CARD_WIDTH,
       CARD_HEIGHT,
@@ -411,103 +960,208 @@ export class LanyardEngine {
     const bodyGeo = new THREE.ExtrudeGeometry(bodyShape, {
       depth: CARD_DEPTH,
       bevelEnabled: true,
-      bevelSegments: 4,
+      bevelSegments: 5,
       steps: 1,
-      bevelSize: 0.014,
-      bevelThickness: 0.014,
+      bevelSize: 0.022,
+      bevelThickness: 0.022,
     });
     bodyGeo.translate(0, 0, -CARD_DEPTH / 2);
-    const bodyMat = new THREE.MeshPhysicalMaterial({
-      color: 0x1d2028,
-      metalness: 0.68,
-      roughness: 0.34,
-      clearcoat: 0.48,
-      clearcoatRoughness: 0.26,
+    this.bodyMat = new THREE.MeshPhysicalMaterial({
+      color: 0x1e3a8a,
+      metalness: 0.55,
+      roughness: 0.28,
+      clearcoat: 0.8,
+      clearcoatRoughness: 0.18,
+      bumpMap: metalBump,
+      bumpScale: 0.004,
+      envMapIntensity: 1.2,
     });
     this.geometries.push(bodyGeo);
-    this.materials.push(bodyMat);
-    this.cardGroup.add(new THREE.Mesh(bodyGeo, bodyMat));
+    this.materials.push(this.bodyMat);
+    this.cardGroup.add(new THREE.Mesh(bodyGeo, this.bodyMat));
 
-    const frontTexture = createFrontCardTexture(maxAnisotropy);
-    const backTexture = createBackCardTexture(maxAnisotropy);
-    this.textures.push(frontTexture, backTexture);
-
+    // 2. Permukaan Depan & Belakang Kartu (dengan bumpMap + roughnessMap nyata!)
     const faceGeo = createNormalizedFaceGeometry(
-      CARD_WIDTH - 0.02,
-      CARD_HEIGHT - 0.02,
-      CARD_RADIUS - 0.01
+      CARD_WIDTH - 0.03,
+      CARD_HEIGHT - 0.03,
+      CARD_RADIUS - 0.012
     );
-    const frontMat = new THREE.MeshPhysicalMaterial({
-      map: frontTexture,
-      roughness: 0.28,
+    this.frontMat = new THREE.MeshPhysicalMaterial({
+      roughness: 0.52,
+      roughnessMap: cardMaps.roughness,
+      bumpMap: cardMaps.bump,
+      bumpScale: 0.018,
       metalness: 0.14,
-      clearcoat: 0.72,
-      clearcoatRoughness: 0.18,
+      clearcoat: 0.65,
+      clearcoatRoughness: 0.22,
+      envMapIntensity: 0.85,
+      emissive: new THREE.Color(0xffffff),
+      emissiveIntensity: 0.04,
     });
-    const backMat = new THREE.MeshPhysicalMaterial({
-      map: backTexture,
-      roughness: 0.36,
+    this.backMat = new THREE.MeshPhysicalMaterial({
+      roughness: 0.58,
+      roughnessMap: cardMaps.roughness,
+      bumpMap: cardMaps.bump,
+      bumpScale: 0.016,
       metalness: 0.14,
       clearcoat: 0.5,
-      clearcoatRoughness: 0.26,
+      clearcoatRoughness: 0.28,
+      envMapIntensity: 0.75,
+      emissive: new THREE.Color(0xffffff),
+      emissiveIntensity: 0.04,
     });
     this.geometries.push(faceGeo);
-    this.materials.push(frontMat, backMat);
+    this.materials.push(this.frontMat, this.backMat);
 
-    const frontMesh = new THREE.Mesh(faceGeo, frontMat);
-    frontMesh.position.z = CARD_DEPTH / 2 + 0.016;
-    const backMesh = new THREE.Mesh(faceGeo, backMat);
-    backMesh.position.z = -(CARD_DEPTH / 2 + 0.016);
+    const frontMesh = new THREE.Mesh(faceGeo, this.frontMat);
+    frontMesh.position.z = CARD_DEPTH / 2 + 0.023;
+    const backMesh = new THREE.Mesh(faceGeo, this.backMat);
+    backMesh.position.z = -(CARD_DEPTH / 2 + 0.023);
     backMesh.rotation.y = Math.PI;
     this.cardGroup.add(frontMesh, backMesh);
 
-    const metalMat = new THREE.MeshStandardMaterial({
-      color: 0xd4d4d8,
-      metalness: 0.88,
-      roughness: 0.24,
+    // 3. Rangkaian Sambungan & Klip Logam Realistis (Multi-Part Hardware)
+    this.metalMat = new THREE.MeshStandardMaterial({
+      color: 0xdbe4f0,
+      metalness: 0.94,
+      roughness: 0.22,
+      bumpMap: metalBump,
+      bumpScale: 0.005,
+      envMapIntensity: 1.55,
     });
-    this.materials.push(metalMat);
+    this.darkMetalMat = new THREE.MeshStandardMaterial({
+      color: 0x334155,
+      metalness: 0.88,
+      roughness: 0.34,
+      bumpMap: metalBump,
+      bumpScale: 0.006,
+      envMapIntensity: 1.1,
+    });
+    this.cuffFabricMat = new THREE.MeshStandardMaterial({
+      color: 0x1d4ed8,
+      roughness: 0.9,
+      metalness: 0.04,
+      bumpMap: strapMaps.bump,
+      bumpScale: 0.032,
+      roughnessMap: strapMaps.roughness,
+    });
+    this.materials.push(this.metalMat, this.darkMetalMat, this.cuffFabricMat);
 
-    const clipBaseGeo = new THREE.BoxGeometry(0.45, 0.19, 0.13);
-    const clipBase = new THREE.Mesh(clipBaseGeo, metalMat);
-    clipBase.position.set(0, CARD_HEIGHT / 2 + 0.04, 0);
+    const topY = CARD_HEIGHT / 2;
 
-    const ringGeo = new THREE.TorusGeometry(0.105, 0.024, 14, 28);
-    const ringMesh = new THREE.Mesh(ringGeo, metalMat);
-    ringMesh.position.set(0, CARD_HEIGHT / 2 + 0.19, 0);
+    // 3a. Penjepit bawah yang mencengkeram slot kartu + 2 baut rivet & 3 garis grip
+    const clampBodyGeo = new THREE.BoxGeometry(0.48, 0.22, 0.17);
+    const clampBody = new THREE.Mesh(clampBodyGeo, this.metalMat);
+    clampBody.position.set(0, topY + 0.01, 0);
 
-    const buckleGeo = new THREE.BoxGeometry(0.31, 0.14, 0.08);
-    const buckleMesh = new THREE.Mesh(buckleGeo, metalMat);
-    buckleMesh.position.set(0, CARD_HEIGHT / 2 + 0.32, 0);
+    const rivetGeo = new THREE.CylinderGeometry(0.032, 0.032, 0.19, 14);
+    const rivetLeft = new THREE.Mesh(rivetGeo, this.darkMetalMat);
+    rivetLeft.rotation.x = Math.PI / 2;
+    rivetLeft.position.set(-0.15, topY + 0.01, 0);
+    const rivetRight = new THREE.Mesh(rivetGeo, this.darkMetalMat);
+    rivetRight.rotation.x = Math.PI / 2;
+    rivetRight.position.set(0.15, topY + 0.01, 0);
 
-    this.geometries.push(clipBaseGeo, ringGeo, buckleGeo);
-    this.cardGroup.add(clipBase, ringMesh, buckleMesh);
+    const gripRidgeGeo = new THREE.BoxGeometry(0.2, 0.018, 0.185);
+    const ridge1 = new THREE.Mesh(gripRidgeGeo, this.darkMetalMat);
+    ridge1.position.set(0, topY - 0.02, 0);
+    const ridge2 = new THREE.Mesh(gripRidgeGeo, this.darkMetalMat);
+    ridge2.position.set(0, topY + 0.02, 0);
+    const ridge3 = new THREE.Mesh(gripRidgeGeo, this.darkMetalMat);
+    ridge3.position.set(0, topY + 0.06, 0);
 
-    this.strapTexture = createStrapTexture(maxAnisotropy);
-    this.textures.push(this.strapTexture);
+    // 3b. Cincin penghubung bawah (Split Ring)
+    const lowerRingGeo = new THREE.TorusGeometry(0.085, 0.024, 14, 28);
+    const lowerRing = new THREE.Mesh(lowerRingGeo, this.metalMat);
+    lowerRing.position.set(0, topY + 0.16, 0);
 
+    // 3c. Badan Swivel Clasp silinder bertingkat + pelatuk pengait (trigger nub)
+    const swivelCollarGeo = new THREE.CylinderGeometry(0.075, 0.095, 0.13, 20);
+    const swivelCollar = new THREE.Mesh(swivelCollarGeo, this.metalMat);
+    swivelCollar.position.set(0, topY + 0.27, 0);
+
+    const swivelBandGeo = new THREE.TorusGeometry(0.082, 0.014, 12, 24);
+    const swivelBand = new THREE.Mesh(swivelBandGeo, this.darkMetalMat);
+    swivelBand.rotation.x = Math.PI / 2;
+    swivelBand.position.set(0, topY + 0.26, 0);
+
+    const triggerGeo = new THREE.CylinderGeometry(0.022, 0.022, 0.09, 12);
+    const triggerNub = new THREE.Mesh(triggerGeo, this.darkMetalMat);
+    triggerNub.rotation.z = -Math.PI / 2.4;
+    triggerNub.position.set(0.095, topY + 0.21, 0);
+
+    // 3d. Ring D-Loop logam atas tempat tali mengikat
+    const upperLoopGeo = new THREE.TorusGeometry(0.145, 0.026, 14, 30);
+    const upperLoop = new THREE.Mesh(upperLoopGeo, this.metalMat);
+    upperLoop.scale.set(1.22, 0.72, 1);
+    upperLoop.position.set(0, topY + 0.41, 0);
+
+    // 3e. Lipatan pangkal kain tali yang membungkus D-Loop + klem logam penjepit
+    const strapCuffGeo = new THREE.BoxGeometry(0.35, 0.17, 0.085);
+    const strapCuff = new THREE.Mesh(strapCuffGeo, this.cuffFabricMat);
+    strapCuff.position.set(0, topY + 0.54, 0);
+
+    const crimpBarGeo = new THREE.BoxGeometry(0.37, 0.042, 0.098);
+    const crimpBar = new THREE.Mesh(crimpBarGeo, this.metalMat);
+    crimpBar.position.set(0, topY + 0.56, 0);
+
+    this.geometries.push(
+      clampBodyGeo,
+      rivetGeo,
+      gripRidgeGeo,
+      lowerRingGeo,
+      swivelCollarGeo,
+      swivelBandGeo,
+      triggerGeo,
+      upperLoopGeo,
+      strapCuffGeo,
+      crimpBarGeo
+    );
+
+    this.cardGroup.add(
+      clampBody,
+      rivetLeft,
+      rivetRight,
+      ridge1,
+      ridge2,
+      ridge3,
+      lowerRing,
+      swivelCollar,
+      swivelBand,
+      triggerNub,
+      upperLoop,
+      strapCuff,
+      crimpBar
+    );
+
+    // 4. Tali Lanyard Anyaman Kain (dengan BumpMap & RoughnessMap nyata!)
     this.strapGeometry = new THREE.PlaneGeometry(
       STRAP_HALF_WIDTH * 2,
       1,
       1,
       STRAP_SEGMENTS
     );
-    const strapMat = new THREE.MeshStandardMaterial({
-      map: this.strapTexture,
-      roughness: 0.84,
-      metalness: 0.06,
+    this.strapMat = new THREE.MeshStandardMaterial({
+      roughness: 0.92,
+      roughnessMap: strapMaps.roughness,
+      bumpMap: strapMaps.bump,
+      bumpScale: 0.045,
+      metalness: 0.04,
+      envMapIntensity: 0.4,
       side: THREE.DoubleSide,
+      emissive: new THREE.Color(0xffffff),
+      emissiveIntensity: 0.03,
     });
     this.geometries.push(this.strapGeometry);
-    this.materials.push(strapMat);
+    this.materials.push(this.strapMat);
 
-    const strapMesh = new THREE.Mesh(this.strapGeometry, strapMat);
+    const strapMesh = new THREE.Mesh(this.strapGeometry, this.strapMat);
     strapMesh.frustumCulled = false;
     this.scene.add(strapMesh);
 
-    // Hitung ukuran & posisi responsif (desktop lebar, mode desktop HP 980px, dan mobile portrait)
     this.updateLayoutMetrics(width, height, true);
     this.cardGroup.position.copy(this.cardPos);
+    this.setTheme(initialTheme);
 
     const dom = this.renderer.domElement;
     dom.addEventListener("pointerdown", this.handlePointerDown);
@@ -526,6 +1180,77 @@ export class LanyardEngine {
 
     this.updateStrapGeometry();
     this.syncLoopState();
+  }
+
+  private getThemeBundle(theme: ThemeMode): ThemeTextureBundle {
+    const cached = this.themeBundles[theme];
+    if (cached) return cached;
+
+    const bundle: ThemeTextureBundle = {
+      front: createFrontCardTexture(this.maxAnisotropy, theme),
+      back: createBackCardTexture(this.maxAnisotropy, theme),
+      strap: createStrapTexture(this.maxAnisotropy, theme, this.strapRepeatY),
+    };
+    this.themeBundles[theme] = bundle;
+    this.textures.push(bundle.front, bundle.back, bundle.strap);
+    return bundle;
+  }
+
+  public setTheme(theme: ThemeMode): void {
+    if (this.isDisposed) return;
+
+    const isLight = theme === "light";
+    const bundle = this.getThemeBundle(theme);
+
+    // Emissive dijaga sangat rendah agar bumpMap, roughnessMap, dan bayangan 3D selalu tegas
+    this.frontMat.map = bundle.front;
+    this.frontMat.metalness = isLight ? 0.04 : 0.14;
+    this.frontMat.roughness = isLight ? 0.48 : 0.52;
+    this.frontMat.bumpScale = isLight ? 0.014 : 0.02;
+    this.frontMat.clearcoat = isLight ? 0.65 : 0.72;
+    this.frontMat.envMapIntensity = isLight ? 0.55 : 0.85;
+    this.frontMat.emissiveMap = bundle.front;
+    this.frontMat.emissiveIntensity = isLight ? 0.12 : 0.04;
+    this.frontMat.needsUpdate = true;
+
+    this.backMat.map = bundle.back;
+    this.backMat.metalness = isLight ? 0.04 : 0.14;
+    this.backMat.bumpScale = isLight ? 0.014 : 0.018;
+    this.backMat.emissiveMap = bundle.back;
+    this.backMat.emissiveIntensity = isLight ? 0.12 : 0.04;
+    this.backMat.needsUpdate = true;
+
+    this.strapMat.map = bundle.strap;
+    this.strapMat.emissiveMap = bundle.strap;
+    this.strapMat.emissiveIntensity = isLight ? 0.08 : 0.03;
+    this.strapMat.needsUpdate = true;
+
+    this.cuffFabricMat.color.set(isLight ? 0x1d4ed8 : 0x16357a);
+    this.cuffFabricMat.needsUpdate = true;
+
+    // Bevel & tepi pelindung 3D kartu
+    this.bodyMat.color.set(isLight ? 0xcbdcf5 : 0x162d66);
+    this.bodyMat.metalness = isLight ? 0.25 : 0.58;
+    this.bodyMat.roughness = isLight ? 0.26 : 0.28;
+    this.bodyMat.needsUpdate = true;
+
+    // Hardware klip krom & aksen gelap
+    this.metalMat.color.set(isLight ? 0xe8eff8 : 0xdbe4f0);
+    this.metalMat.metalness = isLight ? 0.86 : 0.94;
+    this.metalMat.roughness = isLight ? 0.22 : 0.2;
+    this.metalMat.envMapIntensity = isLight ? 1.45 : 1.6;
+    this.metalMat.needsUpdate = true;
+
+    this.darkMetalMat.color.set(isLight ? 0x475569 : 0x334155);
+    this.darkMetalMat.needsUpdate = true;
+
+    this.ambientLight.color.set(isLight ? 0xffffff : 0xdbeafe);
+    this.ambientLight.intensity = isLight ? 1.05 : 0.58;
+    this.keyLight.intensity = isLight ? 1.7 : 2.15;
+    this.rimLight.color.set(isLight ? 0x93c5fd : 0x38bdf8);
+    this.rimLight.intensity = isLight ? 1.05 : 1.65;
+    this.specularLight.intensity = isLight ? 1.0 : 1.55;
+    this.renderer.toneMappingExposure = isLight ? 1.05 : 1.08;
   }
 
   public setPaused(paused: boolean): void {
@@ -560,12 +1285,11 @@ export class LanyardEngine {
     const isSideBySide = width >= 768;
     const isWideDesktop = width >= 1120;
 
-    // Skala diperkecil halus untuk layar tablet / HP mode Desktop (768–1119px) & mobile
     this.cardScale = isWideDesktop ? 1.0 : isSideBySide ? 0.82 : 0.78;
     this.cardGroup.scale.setScalar(this.cardScale);
 
     const halfFovTan = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
-    const minHalfH = isSideBySide ? 2.7 : 2.6;
+    const minHalfH = isSideBySide ? 2.75 : 2.65;
     const minHalfW = isWideDesktop ? 3.8 : isSideBySide ? 3.25 : 1.85;
 
     const zForHeight = minHalfH / halfFovTan;
@@ -580,26 +1304,28 @@ export class LanyardEngine {
     this.halfWorldW = this.halfWorldH * aspect;
 
     if (isSideBySide) {
-      // Desktop & HP mode Desktop (980px): tetap berada di samping kanan teks Hero
       const ratioX = isWideDesktop ? 0.44 : 0.48;
       const targetX = Math.min(this.halfWorldW * ratioX, 2.35);
-      this.restPosition.set(targetX, -0.2, 0);
+      this.restPosition.set(targetX, -0.25, 0);
       this.anchorPoint.set(targetX, this.halfWorldH + 0.6, -0.06);
     } else {
-      // Mobile portrait (< 768px): 3D interaktif tetap aktif di ruang bawah teks Hero
       const pxToWorld = (2 * this.halfWorldH) / height;
       const restY = -this.halfWorldH + 170 * pxToWorld;
       this.restPosition.set(0, restY, 0);
       this.anchorPoint.set(0, this.halfWorldH + 0.5, -0.06);
     }
 
-    // Sesuaikan pengulangan tekstur tali agar tulisan RIZZFLOW tidak melar di layar tinggi
     const approxStrapLen = Math.max(
       this.anchorPoint.y -
-        (this.restPosition.y + (CARD_HEIGHT * this.cardScale) / 2),
-      2.4
+        (this.restPosition.y + (CARD_HEIGHT * this.cardScale) / 2 + 0.55),
+      2.2
     );
-    this.strapTexture.repeat.set(1, Math.max(1.4, approxStrapLen * 0.45));
+    this.strapRepeatY = Math.max(1.35, approxStrapLen * 0.44);
+    this.strapBumpTex.repeat.set(1, this.strapRepeatY);
+    this.strapRoughTex.repeat.set(1, this.strapRepeatY);
+    for (const bundle of Object.values(this.themeBundles)) {
+      bundle?.strap.repeat.set(1, this.strapRepeatY);
+    }
 
     if (isInitial) {
       this.cardPos.set(
@@ -620,7 +1346,6 @@ export class LanyardEngine {
   }
 
   private handleTouchMove = (event: TouchEvent): void => {
-    // Hanya tahan scroll halaman saat jari sedang menarik kartu 3D
     if (this.isDragging) {
       event.preventDefault();
     }
@@ -737,7 +1462,6 @@ export class LanyardEngine {
       this.renderer.domElement.style.cursor = "grab";
     }
 
-    // Jika hanya diketuk cepat (tap), beri ayunan & putaran pegas halus
     if (movedDist < 10) {
       const dir = this.pointerNdc.x >= 0 ? -1 : 1;
       this.cardVel.x += dir * 2.1;
@@ -764,7 +1488,8 @@ export class LanyardEngine {
   };
 
   private updateStrapGeometry(): void {
-    this.tempClaspWorld.set(0, CARD_HEIGHT / 2 + 0.35, 0);
+    // Tali menyambung presisi tepat ke pangkal kain lipatan di atas D-Loop
+    this.tempClaspWorld.set(0, CARD_HEIGHT / 2 + 0.61, 0);
     this.cardGroup.localToWorld(this.tempClaspWorld);
 
     this.tempControlPoint
@@ -888,6 +1613,7 @@ export class LanyardEngine {
     for (const geo of this.geometries) geo.dispose();
     for (const mat of this.materials) mat.dispose();
     for (const tex of this.textures) tex.dispose();
+    this.envRenderTarget.dispose();
 
     this.renderer.dispose();
     if (dom.parentNode === this.container) {

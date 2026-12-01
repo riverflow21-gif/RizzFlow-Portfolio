@@ -5,7 +5,7 @@ export const ABOUT_CONTENT = {
   heading: "About Me",
   paragraphs: [
     "Halo, saya Faris — Independent Micro Web App Builder di balik RizzFlow. Saya fokus membangun website berskala ringkas yang tajam secara visual sekaligus langsung menyelesaikan kebutuhan nyata: mulai dari landing page bisnis, undangan digital interaktif, toko produk digital, hingga alat operasional ringan untuk UMKM.",
-    "Dengan latar belakang studi Manajemen sekaligus praktik langsung di lapangan, setiap antarmuka saya rancang agar mudah dipahami pengguna awam, cepat dibuka lewat HP, dan bebas dari kerumitan yang tidak diperlukan.",
+    "Dengan latar belakang studi Manajemen sekaligus praktik langsung di lapangan, setiap antarmuka saya rancang agar mudah dipahami pengguna awam, mobile friendly, dan bebas dari kerumitan yang tidak diperlukan.",
   ],
 } as const;
 
@@ -36,9 +36,9 @@ export const FAQ_ITEMS: FaqItem[] = [
   },
   {
     id: "faq-domain",
-    question: "Apakah website sudah ramah HP dan bisa memakai domain sendiri?",
+    question: "Apakah website sudah mobile friendly dan bisa memakai domain sendiri?",
     answer:
-      "Semua website dirancang mobile-first agar cepat dan rapi dibuka dari tautan WhatsApp maupun media sosial. Secara default web langsung aktif memakai link siap sebar, dan dapat dihubungkan ke domain kustom (.com / .id) kapan pun dibutuhkan.",
+      "Semua website dirancang mobile friendly agar cepat dan rapi dibuka dari tautan WhatsApp maupun media sosial. Secara default web langsung aktif memakai link siap sebar, dan dapat dihubungkan ke domain kustom (.com / .id) kapan pun dibutuhkan.",
   },
 ];
 

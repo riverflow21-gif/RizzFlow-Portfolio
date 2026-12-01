@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { SITE_CONFIG } from "@/config/site";
+import type { ThemeMode } from "@/lib/theme";
 
 const METEOR_COUNT = 3;
 
@@ -7,18 +8,20 @@ const STAR_VERTEX_SHADER = /* glsl */ `
   attribute float aSize;
   attribute float aPhase;
   attribute float aBrightness;
+  attribute float aTint;
 
   uniform float uTime;
   uniform float uScrollParallax;
   uniform float uPixelRatio;
   uniform float uSpreadX;
+  uniform float uSizeScale;
 
   varying float vAlpha;
+  varying float vTint;
 
   void main() {
     vec3 pos = position;
 
-    // Aliran drift kosmik lebih hidup (~3.5x) dengan wrap mulus di sumbu X & Y
     float halfX = uSpreadX * 0.5;
     float xSpeed = 0.14 + aPhase * 0.22;
     float ySpeed = 0.05 + aPhase * 0.08;
@@ -34,28 +37,57 @@ const STAR_VERTEX_SHADER = /* glsl */ `
 
     float depthBoost = clamp(10.0 / max(-mvPosition.z, 3.0), 0.75, 1.45);
     gl_PointSize = clamp(
-      aSize * depthBoost * uPixelRatio,
-      1.7 * uPixelRatio,
-      6.2 * uPixelRatio
+      aSize * uSizeScale * depthBoost * uPixelRatio,
+      1.8 * uPixelRatio,
+      6.8 * uPixelRatio
     );
 
-    float twinkle = 0.68 + 0.32 * sin(uTime * (1.4 + aPhase * 2.4) + aPhase * 12.566);
+    float twinkle = 0.72 + 0.28 * sin(uTime * (1.4 + aPhase * 2.4) + aPhase * 12.566);
     vAlpha = aBrightness * twinkle;
+    vTint = aTint;
   }
 `;
 
 const STAR_FRAGMENT_SHADER = /* glsl */ `
+  uniform vec3 uColorPrimary;
+  uniform vec3 uColorAccent;
+  uniform float uOpacityScale;
+
   varying float vAlpha;
+  varying float vTint;
 
   void main() {
     float dist = length(gl_PointCoord - vec2(0.5));
     if (dist > 0.5) discard;
 
-    float core = 1.0 - smoothstep(0.18, 0.48, dist);
+    float core = 1.0 - smoothstep(0.2, 0.48, dist);
     float halo = (1.0 - smoothstep(0.0, 0.5, dist)) * 0.34;
-    float alpha = clamp(core + halo, 0.0, 1.0) * vAlpha;
+    float alpha = clamp(core + halo, 0.0, 1.0) * vAlpha * uOpacityScale;
+    vec3 finalColor = mix(uColorPrimary, uColorAccent, vTint);
 
-    gl_FragColor = vec4(0.97, 0.98, 1.0, alpha);
+    gl_FragColor = vec4(finalColor, alpha);
+  }
+`;
+
+const METEOR_LINE_VERTEX_SHADER = /* glsl */ `
+  attribute float aAlpha;
+  varying float vAlpha;
+
+  void main() {
+    vAlpha = aAlpha;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const METEOR_LINE_FRAGMENT_SHADER = /* glsl */ `
+  uniform vec3 uColor;
+  uniform float uOpacityScale;
+  varying float vAlpha;
+
+  void main() {
+    float alpha = vAlpha * uOpacityScale;
+    if (alpha <= 0.004) discard;
+    gl_FragColor = vec4(uColor, alpha);
   }
 `;
 
@@ -68,11 +100,13 @@ const METEOR_HEAD_VERTEX_SHADER = /* glsl */ `
     vAlpha = aAlpha;
     vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
     gl_Position = projectionMatrix * mvPosition;
-    gl_PointSize = clamp(8.5 * uPixelRatio, 6.0, 18.0);
+    gl_PointSize = clamp(8.5 * uPixelRatio, 6.0, 17.0);
   }
 `;
 
 const METEOR_HEAD_FRAGMENT_SHADER = /* glsl */ `
+  uniform vec3 uColor;
+  uniform float uOpacityScale;
   varying float vAlpha;
 
   void main() {
@@ -80,9 +114,9 @@ const METEOR_HEAD_FRAGMENT_SHADER = /* glsl */ `
     float dist = length(gl_PointCoord - vec2(0.5));
     if (dist > 0.5) discard;
 
-    float core = 1.0 - smoothstep(0.08, 0.32, dist);
-    float glow = (1.0 - smoothstep(0.0, 0.5, dist)) * 0.55;
-    gl_FragColor = vec4(1.0, 1.0, 1.0, clamp(core + glow, 0.0, 1.0) * vAlpha);
+    float core = 1.0 - smoothstep(0.08, 0.34, dist);
+    float glow = (1.0 - smoothstep(0.0, 0.5, dist)) * 0.5;
+    gl_FragColor = vec4(uColor, clamp(core + glow, 0.0, 1.0) * vAlpha * uOpacityScale);
   }
 `;
 
@@ -118,16 +152,15 @@ export class StarfieldEngine {
   private readonly material: THREE.ShaderMaterial;
   private readonly points: THREE.Points;
 
-  // Lapisan Bintang Jatuh (Shooting Stars)
   private readonly meteorLineGeo: THREE.BufferGeometry;
-  private readonly meteorLineMat: THREE.LineBasicMaterial;
+  private readonly meteorLineMat: THREE.ShaderMaterial;
   private readonly meteorLines: THREE.LineSegments;
   private readonly meteorHeadGeo: THREE.BufferGeometry;
   private readonly meteorHeadMat: THREE.ShaderMaterial;
   private readonly meteorHeads: THREE.Points;
   private readonly meteors: MeteorState[] = [];
   private readonly meteorLinePositions: Float32Array;
-  private readonly meteorLineColors: Float32Array;
+  private readonly meteorLineAlphas: Float32Array;
   private readonly meteorHeadPositions: Float32Array;
   private readonly meteorHeadAlphas: Float32Array;
 
@@ -140,7 +173,7 @@ export class StarfieldEngine {
   private currentScrollY = 0;
   private spreadX: number;
 
-  constructor(container: HTMLElement) {
+  constructor(container: HTMLElement, initialTheme: ThemeMode = "dark") {
     this.container = container;
     this.lastTickTime = performance.now();
 
@@ -158,7 +191,6 @@ export class StarfieldEngine {
       alpha: true,
       powerPreference: "high-performance",
     });
-    this.renderer.setClearColor(0x07080b, 0);
 
     const maxDpr = isMobile
       ? SITE_CONFIG.particleConfig.mobileMaxDpr
@@ -172,7 +204,7 @@ export class StarfieldEngine {
     this.renderer.domElement.style.height = "100%";
     this.container.appendChild(this.renderer.domElement);
 
-    // 1. Lapisan Bintang 3 Kelas
+    // 1. Lapisan Bintang / Celestial Blueprint
     const count = isMobile
       ? SITE_CONFIG.particleConfig.mobileCount
       : SITE_CONFIG.particleConfig.desktopCount;
@@ -182,6 +214,7 @@ export class StarfieldEngine {
     const sizes = new Float32Array(count);
     const phases = new Float32Array(count);
     const brightness = new Float32Array(count);
+    const tints = new Float32Array(count);
 
     const spreadY = 22;
 
@@ -194,16 +227,17 @@ export class StarfieldEngine {
       const tier = rand();
       if (tier < 0.62) {
         sizes[i] = 1.8 + rand() * 0.8;
-        brightness[i] = 0.48 + rand() * 0.22;
+        brightness[i] = 0.52 + rand() * 0.22;
       } else if (tier < 0.88) {
         sizes[i] = 2.8 + rand() * 1.1;
-        brightness[i] = 0.74 + rand() * 0.2;
+        brightness[i] = 0.76 + rand() * 0.2;
       } else {
         sizes[i] = 4.2 + rand() * 1.4;
         brightness[i] = 0.92 + rand() * 0.08;
       }
 
       phases[i] = rand();
+      tints[i] = rand() > 0.72 ? 1.0 : 0.0;
     }
 
     this.geometry = new THREE.BufferGeometry();
@@ -217,6 +251,7 @@ export class StarfieldEngine {
       "aBrightness",
       new THREE.BufferAttribute(brightness, 1)
     );
+    this.geometry.setAttribute("aTint", new THREE.BufferAttribute(tints, 1));
 
     this.material = new THREE.ShaderMaterial({
       vertexShader: STAR_VERTEX_SHADER,
@@ -229,15 +264,19 @@ export class StarfieldEngine {
         uScrollParallax: { value: 0 },
         uPixelRatio: { value: dpr },
         uSpreadX: { value: this.spreadX },
+        uSizeScale: { value: 1.0 },
+        uColorPrimary: { value: new THREE.Color(0xeef4ff) },
+        uColorAccent: { value: new THREE.Color(0x93c5fd) },
+        uOpacityScale: { value: 1.0 },
       },
     });
 
     this.points = new THREE.Points(this.geometry, this.material);
     this.scene.add(this.points);
 
-    // 2. Lapisan Bintang Jatuh (Shooting Stars)
+    // 2. Lapisan Meteor / Lintasan Tinta Celestial Blueprint
     this.meteorLinePositions = new Float32Array(METEOR_COUNT * 2 * 3);
-    this.meteorLineColors = new Float32Array(METEOR_COUNT * 2 * 3);
+    this.meteorLineAlphas = new Float32Array(METEOR_COUNT * 2);
     this.meteorHeadPositions = new Float32Array(METEOR_COUNT * 3);
     this.meteorHeadAlphas = new Float32Array(METEOR_COUNT);
 
@@ -263,16 +302,20 @@ export class StarfieldEngine {
       new THREE.BufferAttribute(this.meteorLinePositions, 3)
     );
     this.meteorLineGeo.setAttribute(
-      "color",
-      new THREE.BufferAttribute(this.meteorLineColors, 3)
+      "aAlpha",
+      new THREE.BufferAttribute(this.meteorLineAlphas, 1)
     );
 
-    this.meteorLineMat = new THREE.LineBasicMaterial({
-      vertexColors: true,
+    this.meteorLineMat = new THREE.ShaderMaterial({
+      vertexShader: METEOR_LINE_VERTEX_SHADER,
+      fragmentShader: METEOR_LINE_FRAGMENT_SHADER,
       transparent: true,
-      opacity: 0.92,
-      blending: THREE.AdditiveBlending,
       depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      uniforms: {
+        uColor: { value: new THREE.Color(0xdbeafe) },
+        uOpacityScale: { value: 0.92 },
+      },
     });
 
     this.meteorLines = new THREE.LineSegments(
@@ -300,12 +343,16 @@ export class StarfieldEngine {
       blending: THREE.AdditiveBlending,
       uniforms: {
         uPixelRatio: { value: dpr },
+        uColor: { value: new THREE.Color(0xeef4ff) },
+        uOpacityScale: { value: 1.0 },
       },
     });
 
     this.meteorHeads = new THREE.Points(this.meteorHeadGeo, this.meteorHeadMat);
     this.meteorHeads.frustumCulled = false;
     this.scene.add(this.meteorHeads);
+
+    this.setTheme(initialTheme);
 
     window.addEventListener("resize", this.handleResize, { passive: true });
     document.addEventListener("visibilitychange", this.handleVisibilityChange);
@@ -315,6 +362,40 @@ export class StarfieldEngine {
     } else {
       this.isPaused = true;
     }
+  }
+
+  public setTheme(theme: ThemeMode): void {
+    if (this.isDisposed) return;
+
+    const isLight = theme === "light";
+    const blending = isLight ? THREE.NormalBlending : THREE.AdditiveBlending;
+
+    this.renderer.setClearColor(isLight ? 0xebf0f8 : 0x060a14, 0);
+
+    this.material.blending = blending;
+    this.material.uniforms.uColorPrimary.value.set(
+      isLight ? 0x334155 : 0xeef4ff
+    );
+    this.material.uniforms.uColorAccent.value.set(
+      isLight ? 0x1d4ed8 : 0x93c5fd
+    );
+    this.material.uniforms.uOpacityScale.value = isLight ? 0.78 : 1.0;
+    this.material.uniforms.uSizeScale.value = isLight ? 1.15 : 1.0;
+    this.material.needsUpdate = true;
+
+    this.meteorLineMat.blending = blending;
+    this.meteorLineMat.uniforms.uColor.value.set(
+      isLight ? 0x1d4ed8 : 0xdbeafe
+    );
+    this.meteorLineMat.uniforms.uOpacityScale.value = isLight ? 0.68 : 0.92;
+    this.meteorLineMat.needsUpdate = true;
+
+    this.meteorHeadMat.blending = blending;
+    this.meteorHeadMat.uniforms.uColor.value.set(
+      isLight ? 0x1e40af : 0xeef4ff
+    );
+    this.meteorHeadMat.uniforms.uOpacityScale.value = isLight ? 0.85 : 1.0;
+    this.meteorHeadMat.needsUpdate = true;
   }
 
   public setScrollY(scrollY: number): void {
@@ -346,6 +427,7 @@ export class StarfieldEngine {
     for (let i = 0; i < METEOR_COUNT; i += 1) {
       const m = this.meteors[i];
       const lineIdx = i * 6;
+      const alphaIdx = i * 2;
       const headIdx = i * 3;
 
       if (!m.active) {
@@ -354,6 +436,8 @@ export class StarfieldEngine {
           this.spawnMeteor(m);
         } else {
           this.meteorHeadAlphas[i] = 0;
+          this.meteorLineAlphas[alphaIdx] = 0;
+          this.meteorLineAlphas[alphaIdx + 1] = 0;
           continue;
         }
       }
@@ -363,9 +447,8 @@ export class StarfieldEngine {
         m.active = false;
         m.cooldown = 2.4 + Math.random() * 3.8;
         this.meteorHeadAlphas[i] = 0;
-        for (let c = 0; c < 6; c += 1) {
-          this.meteorLineColors[lineIdx + c] = 0;
-        }
+        this.meteorLineAlphas[alphaIdx] = 0;
+        this.meteorLineAlphas[alphaIdx + 1] = 0;
         continue;
       }
 
@@ -379,25 +462,17 @@ export class StarfieldEngine {
       const dirY = m.vy / speed;
       const currentTail = m.tailLength * (0.45 + 0.55 * alpha);
 
-      // Titik kepala meteor
       this.meteorLinePositions[lineIdx] = m.x;
       this.meteorLinePositions[lineIdx + 1] = m.y;
       this.meteorLinePositions[lineIdx + 2] = m.z;
 
-      // Titik ujung ekor meteor
       this.meteorLinePositions[lineIdx + 3] = m.x - dirX * currentTail;
       this.meteorLinePositions[lineIdx + 4] = m.y - dirY * currentTail;
       this.meteorLinePositions[lineIdx + 5] = m.z;
 
-      // Warna kepala putih perak terang -> ekor hitam (transparan pada AdditiveBlending)
-      this.meteorLineColors[lineIdx] = 0.96 * alpha;
-      this.meteorLineColors[lineIdx + 1] = 0.97 * alpha;
-      this.meteorLineColors[lineIdx + 2] = 1.0 * alpha;
-      this.meteorLineColors[lineIdx + 3] = 0;
-      this.meteorLineColors[lineIdx + 4] = 0;
-      this.meteorLineColors[lineIdx + 5] = 0;
+      this.meteorLineAlphas[alphaIdx] = alpha;
+      this.meteorLineAlphas[alphaIdx + 1] = 0;
 
-      // Posisi & pendar kepala meteor
       this.meteorHeadPositions[headIdx] = m.x;
       this.meteorHeadPositions[headIdx + 1] = m.y;
       this.meteorHeadPositions[headIdx + 2] = m.z;
@@ -405,7 +480,7 @@ export class StarfieldEngine {
     }
 
     this.meteorLineGeo.attributes.position.needsUpdate = true;
-    this.meteorLineGeo.attributes.color.needsUpdate = true;
+    this.meteorLineGeo.attributes.aAlpha.needsUpdate = true;
     this.meteorHeadGeo.attributes.position.needsUpdate = true;
     this.meteorHeadGeo.attributes.aAlpha.needsUpdate = true;
   }

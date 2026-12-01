@@ -20,14 +20,13 @@ export default function OpenGraphImage() {
           flexDirection: "column",
           justifyContent: "space-between",
           padding: "64px 72px",
-          backgroundColor: "#07080B",
+          backgroundColor: "#060A14",
           backgroundImage:
-            "radial-gradient(circle at 86% 12%, rgba(226,232,240,0.14), transparent 46%), radial-gradient(circle at 12% 88%, rgba(148,163,184,0.09), transparent 48%)",
-          color: "#F4F4F5",
+            "radial-gradient(circle at 84% 12%, rgba(37,99,235,0.24), transparent 46%), radial-gradient(circle at 12% 88%, rgba(59,130,246,0.16), transparent 48%)",
+          color: "#F8FAFC",
           fontFamily: "sans-serif",
         }}
       >
-        {/* Header Bar */}
         <div
           style={{
             display: "flex",
@@ -47,8 +46,8 @@ export default function OpenGraphImage() {
                 width: "56px",
                 height: "56px",
                 borderRadius: "14px",
-                border: "1px solid rgba(255,255,255,0.18)",
-                backgroundColor: "#111318",
+                border: "1px solid rgba(59,130,246,0.35)",
+                backgroundColor: "#0D1424",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -59,11 +58,11 @@ export default function OpenGraphImage() {
                 height="28"
                 viewBox={`0 0 ${RF_VIEWBOX.width} ${RF_VIEWBOX.height}`}
               >
-                <path d={RF_RIBBON_PATHS.rStem} fill="#A1A1AA" />
-                <path d={RF_RIBBON_PATHS.fMidBar} fill="#D4D4D8" />
-                <path d={RF_RIBBON_PATHS.rDiagonal} fill="#E4E4E7" />
-                <path d={RF_RIBBON_PATHS.rBowl} fill="#F4F4F5" />
-                <path d={RF_RIBBON_PATHS.fStem} fill="#D4D4D8" />
+                <path d={RF_RIBBON_PATHS.rStem} fill="#94A3B8" />
+                <path d={RF_RIBBON_PATHS.fMidBar} fill="#CBD5E1" />
+                <path d={RF_RIBBON_PATHS.rDiagonal} fill="#E2E8F0" />
+                <path d={RF_RIBBON_PATHS.rBowl} fill="#F8FAFC" />
+                <path d={RF_RIBBON_PATHS.fStem} fill="#CBD5E1" />
                 <path d={RF_RIBBON_PATHS.fTopBar} fill="#FFFFFF" />
               </svg>
             </div>
@@ -81,7 +80,7 @@ export default function OpenGraphImage() {
           <span
             style={{
               fontSize: "16px",
-              color: "#A1A1AA",
+              color: "#60A5FA",
               letterSpacing: "0.16em",
             }}
           >
@@ -89,7 +88,6 @@ export default function OpenGraphImage() {
           </span>
         </div>
 
-        {/* Konten Utama */}
         <div
           style={{
             display: "flex",
@@ -106,13 +104,14 @@ export default function OpenGraphImage() {
               letterSpacing: "-0.03em",
             }}
           >
-            {SITE_CONFIG.fullTitle}
+            <span style={{ color: "#3B82F6" }}>{SITE_CONFIG.brandName}</span> —
+            Micro Web App Builder
           </div>
           <div
             style={{
               fontSize: "24px",
               lineHeight: 1.45,
-              color: "#A1A1AA",
+              color: "#94A3B8",
             }}
           >
             Landing page, undangan digital interaktif, toko produk digital, dan
@@ -120,20 +119,19 @@ export default function OpenGraphImage() {
           </div>
         </div>
 
-        {/* Footer Meta */}
         <div
           style={{
             display: "flex",
             alignItems: "center",
             justifyContent: "space-between",
-            borderTop: "1px solid rgba(255,255,255,0.12)",
+            borderTop: "1px solid rgba(148,163,184,0.18)",
             paddingTop: "24px",
             fontSize: "18px",
             color: "#CBD5E1",
           }}
         >
           <span>1–5 Days Delivery · Non-Template · Mobile-First</span>
-          <span style={{ color: "#71717A" }}>RF-{SITE_CONFIG.copyrightYear}</span>
+          <span style={{ color: "#64748B" }}>RF-{SITE_CONFIG.copyrightYear}</span>
         </div>
       </div>
     ),

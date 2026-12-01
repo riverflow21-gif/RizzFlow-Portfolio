@@ -28,6 +28,8 @@ const jetbrainsMono = JetBrains_Mono({
   display: "swap",
 });
 
+const THEME_INIT_SCRIPT = `(function(){try{if(localStorage.getItem("rizzflow-theme")==="light"){document.documentElement.classList.remove("dark");document.documentElement.style.colorScheme="light";}}catch(e){}})();`;
+
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_CONFIG.siteUrl),
   alternates: {
@@ -64,8 +66,11 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#07080B",
-  colorScheme: "dark",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#EBF0F8" },
+    { media: "(prefers-color-scheme: dark)", color: "#060A14" },
+  ],
+  colorScheme: "dark light",
   width: "device-width",
   initialScale: 1,
 };
@@ -81,12 +86,16 @@ export default function RootLayout({
       suppressHydrationWarning
       className={`${spaceGrotesk.variable} ${plusJakartaSans.variable} ${jetbrainsMono.variable} dark`}
     >
-      <body 
-      suppressHydrationWarning
-      className="min-h-svh bg-[#07080B] font-sans text-[#F4F4F5] antialiased selection:bg-white/20 selection:text-white">
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+      </head>
+      <body
+        suppressHydrationWarning
+        className="min-h-svh bg-[#EBF0F8] font-sans text-slate-900 antialiased selection:bg-[#1D4ED8]/20 selection:text-[#1E3A8A] dark:bg-[#060A14] dark:text-[#F8FAFC] dark:selection:bg-[#1D4ED8]/35 dark:selection:text-white"
+      >
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-[#F4F4F5] focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-[#07080B] focus:shadow-xl"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-xl focus:bg-[#1D4ED8] focus:px-4 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-white focus:shadow-xl"
         >
           Lewati ke konten utama
         </a>

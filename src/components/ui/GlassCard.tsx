@@ -29,7 +29,7 @@ export function GlassCard({
       const rect = cardRef.current.getBoundingClientRect();
       const x = event.clientX - rect.left;
       const y = event.clientY - rect.top;
-      spotlightRef.current.style.background = `radial-gradient(360px circle at ${x}px ${y}px, rgba(244, 244, 245, 0.075), transparent 72%)`;
+      spotlightRef.current.style.background = `radial-gradient(340px circle at ${x}px ${y}px, rgba(29, 78, 216, 0.08), transparent 72%)`;
       spotlightRef.current.style.opacity = "1";
     }
 

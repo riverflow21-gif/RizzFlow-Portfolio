@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Menu, X } from "lucide-react";
+import { Menu, Moon, Sun, X } from "lucide-react";
 import { SITE_CONFIG } from "@/config/site";
+import { toggleThemeMode } from "@/lib/theme";
 import { RF_RIBBON_PATHS, RF_VIEWBOX } from "@/lib/three/rfMonogramSvg";
 
 type NavSectionId = (typeof SITE_CONFIG.navLinks)[number]["id"];
@@ -15,13 +16,28 @@ function MiniRfEmblem() {
       fill="none"
       aria-hidden="true"
     >
-      <path d={RF_RIBBON_PATHS.rStem} fill="#A1A1AA" />
-      <path d={RF_RIBBON_PATHS.fMidBar} fill="#D4D4D8" />
-      <path d={RF_RIBBON_PATHS.rDiagonal} fill="#E4E4E7" />
-      <path d={RF_RIBBON_PATHS.rBowl} fill="#F4F4F5" />
-      <path d={RF_RIBBON_PATHS.fStem} fill="#E4E4E7" />
-      <path d={RF_RIBBON_PATHS.fTopBar} fill="#FFFFFF" />
+      <path d={RF_RIBBON_PATHS.rStem} className="fill-[#1E3A8A] dark:fill-[#94A3B8]" />
+      <path d={RF_RIBBON_PATHS.fMidBar} className="fill-[#1D63ED] dark:fill-[#38BDF8]" />
+      <path d={RF_RIBBON_PATHS.rDiagonal} className="fill-[#0B6EFD] dark:fill-[#E2E8F0]" />
+      <path d={RF_RIBBON_PATHS.rBowl} className="fill-[#1D4ED8] dark:fill-[#F8FAFC]" />
+      <path d={RF_RIBBON_PATHS.fStem} className="fill-[#0284C7] dark:fill-[#60A5FA]" />
+      <path d={RF_RIBBON_PATHS.fTopBar} className="fill-[#0EA5E9] dark:fill-[#7DD3FC]" />
     </svg>
+  );
+}
+
+function ThemeToggleButton() {
+  return (
+    <button
+      type="button"
+      onClick={() => toggleThemeMode()}
+      aria-label="Ganti tema gelap atau terang"
+      title="Ganti tema gelap / terang"
+      className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-300/80 bg-slate-100/80 text-slate-700 transition-colors hover:border-[#1D63ED]/50 hover:bg-[#DBEAFE]/70 hover:text-[#1D4ED8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D63ED] cursor-pointer dark:border-slate-700/70 dark:bg-white/[0.05] dark:text-[#CBD5E1] dark:hover:border-[#38BDF8]/50 dark:hover:bg-[#1D4ED8]/20 dark:hover:text-white"
+    >
+      <Sun className="hidden h-4 w-4 dark:block" aria-hidden="true" />
+      <Moon className="block h-4 w-4 dark:hidden" aria-hidden="true" />
+    </button>
   );
 }
 
@@ -119,14 +135,13 @@ export function Navbar() {
 
   return (
     <>
-      {/* Top Gradient Mask pelindung keterbacaan gelembung navbar saat teks melintas */}
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-x-0 top-0 z-30 h-24 bg-gradient-to-b from-[#07080B]/92 via-[#07080B]/48 to-transparent"
+        className="pointer-events-none fixed inset-x-0 top-0 z-30 h-28 bg-gradient-to-b from-[#EBF0F8] via-[#EBF0F8]/80 to-transparent dark:from-[#04070F]/95 dark:via-[#04070F]/55"
       />
 
       <header className="pointer-events-none fixed inset-x-0 top-4 z-40 px-4">
-        {/* Desktop: Floating Glass Pill Navbar */}
+        {/* Desktop: Light Mode = soft sky pill aktif | Dark Mode = garis bawah biru langit elegan */}
         <nav
           aria-label="Primary navigation"
           className="glass-pill-nav pointer-events-auto mx-auto hidden w-fit items-center gap-1 rounded-full p-1.5 md:flex"
@@ -134,7 +149,7 @@ export function Navbar() {
           <a
             href="#home"
             aria-label={SITE_CONFIG.brandName}
-            className="mr-1 inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/12 bg-white/[0.06] transition-colors hover:bg-white/[0.12]"
+            className="mr-1 inline-flex h-9 w-9 items-center justify-center rounded-full border border-transparent transition-colors hover:bg-[#DBEAFE]/60 dark:hover:bg-white/[0.08]"
           >
             <MiniRfEmblem />
           </a>
@@ -148,19 +163,32 @@ export function Navbar() {
                 onClick={() => setActiveId(link.id)}
                 aria-current={isActive ? "page" : undefined}
                 className={[
-                  "inline-flex min-h-[36px] items-center rounded-full px-4 py-1.5 text-sm font-medium transition-all duration-200",
+                  "relative inline-flex min-h-[36px] items-center rounded-full px-4 py-1.5 text-sm font-medium transition-all duration-200",
                   isActive
-                    ? "bg-[#F4F4F5] text-[#07080B] shadow-sm"
-                    : "text-[#A1A1AA] hover:bg-white/[0.06] hover:text-[#F4F4F5]",
+                    ? "bg-[#DBEAFE] font-semibold text-[#1D4ED8] dark:bg-transparent dark:font-semibold dark:text-white"
+                    : "text-slate-700 hover:bg-slate-900/[0.05] hover:text-slate-950 dark:text-[#93C5FD]/80 dark:hover:bg-white/[0.06] dark:hover:text-white",
                 ].join(" ")}
               >
-                {link.label}
+                <span>{link.label}</span>
+                {isActive && (
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-3.5 bottom-1 hidden h-[2px] rounded-full bg-gradient-to-r from-[#38BDF8] via-[#93C5FD] to-[#38BDF8] dark:block"
+                  />
+                )}
               </a>
             );
           })}
+
+          <span
+            aria-hidden="true"
+            className="mx-1 h-4 w-px bg-slate-300 dark:bg-slate-700/80"
+          />
+
+          <ThemeToggleButton />
         </nav>
 
-        {/* Mobile: Glass Pill + Dropdown Terkelola */}
+        {/* Mobile: Glass Pill + Theme Toggle + Menu Dropdown */}
         <div
           ref={mobileNavRef}
           className="pointer-events-auto mx-auto max-w-md md:hidden"
@@ -169,9 +197,9 @@ export function Navbar() {
             <a
               href="#home"
               onClick={closeMenu}
-              className="inline-flex items-center gap-2.5 pl-1 text-[#F4F4F5]"
+              className="inline-flex items-center gap-2.5 pl-1 text-slate-900 dark:text-[#F8FAFC]"
             >
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-white/[0.07]">
+              <span className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-slate-300/80 bg-slate-100/80 dark:border-slate-700/70 dark:bg-white/[0.06]">
                 <MiniRfEmblem />
               </span>
               <span className="font-display text-sm font-semibold tracking-tight">
@@ -179,21 +207,25 @@ export function Navbar() {
               </span>
             </a>
 
-            <button
-              ref={toggleButtonRef}
-              type="button"
-              onClick={() => setIsMobileMenuOpen((prev) => !prev)}
-              aria-expanded={isMobileMenuOpen}
-              aria-controls="mobile-nav-menu"
-              aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
-              className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-white/12 bg-white/[0.05] text-[#F4F4F5] transition-colors hover:bg-white/[0.12] cursor-pointer"
-            >
-              {isMobileMenuOpen ? (
-                <X className="h-4 w-4" />
-              ) : (
-                <Menu className="h-4 w-4" />
-              )}
-            </button>
+            <div className="flex items-center gap-1.5">
+              <ThemeToggleButton />
+
+              <button
+                ref={toggleButtonRef}
+                type="button"
+                onClick={() => setIsMobileMenuOpen((prev) => !prev)}
+                aria-expanded={isMobileMenuOpen}
+                aria-controls="mobile-nav-menu"
+                aria-label={isMobileMenuOpen ? "Close menu" : "Open menu"}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-300/80 bg-slate-100/80 text-slate-800 transition-colors hover:bg-slate-200/80 cursor-pointer dark:border-slate-700/70 dark:bg-white/[0.05] dark:text-[#F8FAFC] dark:hover:bg-white/[0.12]"
+              >
+                {isMobileMenuOpen ? (
+                  <X className="h-4 w-4" />
+                ) : (
+                  <Menu className="h-4 w-4" />
+                )}
+              </button>
+            </div>
           </div>
 
           {isMobileMenuOpen && (
@@ -218,8 +250,8 @@ export function Navbar() {
                       className={[
                         "flex min-h-[44px] items-center justify-between rounded-2xl px-4 text-sm font-medium transition-colors",
                         isActive
-                          ? "bg-[#F4F4F5] text-[#07080B]"
-                          : "text-[#D4D4D8] hover:bg-white/[0.06] hover:text-white",
+                          ? "bg-[#1D63ED] text-white"
+                          : "text-slate-700 hover:bg-slate-900/[0.05] hover:text-slate-950 dark:text-[#CBD5E1] dark:hover:bg-white/[0.06] dark:hover:text-white",
                       ].join(" ")}
                     >
                       <span>{link.label}</span>

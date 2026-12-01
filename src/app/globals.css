@@ -1,11 +1,13 @@
 @import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
 
 @theme inline {
-  --color-obsidian: #07080b;
-  --color-surface: #111318;
-  --color-text-primary: #f4f4f5;
-  --color-text-secondary: #a1a1aa;
-  --color-silver: #cbd5e1;
+  --color-obsidian: #04070f;
+  --color-surface: #0b1326;
+  --color-text-primary: #f8fafc;
+  --color-text-secondary: #94a3b8;
+  --color-accent: #1d63ed;
+  --color-accent-soft: #38bdf8;
 
   --font-display: var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
   --font-sans: var(--font-plus-jakarta), ui-sans-serif, system-ui, sans-serif;
@@ -13,95 +15,184 @@
 }
 
 :root {
+  color-scheme: light;
+}
+
+.dark {
   color-scheme: dark;
 }
 
 html {
-  background-color: #07080b;
-  color: #f4f4f5;
+  background-color: #ebf0f8;
+  color: #0f172a;
   scroll-behavior: smooth;
 }
 
-body {
-  background-color: #07080b;
-  color: #f4f4f5;
-  overflow-x: hidden;
-  min-height: 100svh;
+html.dark {
+  background-color: #04070f;
+  color: #f8fafc;
 }
 
-/* 2 Cercah Cahaya Atmosferik Monokrom (agar langit hitam tidak flat, 0% neon) */
+body {
+  background-color: #ebf0f8;
+  color: #0f172a;
+  overflow-x: hidden;
+  min-height: 100svh;
+  transition:
+    background-color 260ms ease,
+    color 260ms ease;
+}
+
+.dark body {
+  background-color: #04070f;
+  color: #f8fafc;
+}
+
+/* Light Mode: sapuan ice-blue halus (latar tetap Celestial Blueprint) */
 .cosmic-glow-top-right {
   background: radial-gradient(
-    ellipse 58% 48% at 86% 8%,
-    rgba(226, 232, 240, 0.1) 0%,
-    rgba(148, 163, 184, 0.042) 38%,
-    rgba(7, 8, 11, 0) 74%
+    ellipse 58% 48% at 84% 10%,
+    rgba(29, 99, 237, 0.11) 0%,
+    rgba(56, 189, 248, 0.05) 42%,
+    rgba(235, 240, 248, 0) 74%
   );
+}
+
+/* Dark Mode: pendaran nebula Royal-Azure di tengah-kanan & bawah seperti gambar 2 */
+.dark .cosmic-glow-top-right {
+  background:
+    radial-gradient(
+      ellipse 52% 46% at 62% 58%,
+      rgba(29, 99, 237, 0.24) 0%,
+      rgba(14, 165, 233, 0.09) 38%,
+      rgba(4, 7, 15, 0) 72%
+    ),
+    radial-gradient(
+      ellipse 44% 38% at 84% 18%,
+      rgba(37, 99, 235, 0.2) 0%,
+      rgba(4, 7, 15, 0) 68%
+    );
 }
 
 .cosmic-glow-bottom-left {
   background: radial-gradient(
-    ellipse 54% 46% at 10% 88%,
-    rgba(203, 213, 225, 0.075) 0%,
-    rgba(148, 163, 184, 0.03) 40%,
-    rgba(7, 8, 11, 0) 74%
+    ellipse 54% 46% at 12% 86%,
+    rgba(29, 78, 216, 0.085) 0%,
+    rgba(96, 165, 250, 0.035) 42%,
+    rgba(235, 240, 248, 0) 74%
   );
 }
 
-/* Pola titik arsitektural ultra-tipis untuk Blueprint & Visual Stage */
+.dark .cosmic-glow-bottom-left {
+  background: radial-gradient(
+    ellipse 56% 48% at 24% 88%,
+    rgba(30, 64, 175, 0.22) 0%,
+    rgba(29, 78, 216, 0.08) 42%,
+    rgba(4, 7, 15, 0) 74%
+  );
+}
+
+/* Pola titik arsitektural untuk Blueprint & Visual Stage */
 .bg-dot-matrix {
   background-image: radial-gradient(
-    rgba(244, 244, 245, 0.11) 1px,
+    rgba(71, 85, 105, 0.22) 1px,
     transparent 1px
   );
   background-size: 22px 22px;
 }
 
-/* Permukaan dark matte glass monokrom elegan */
+.dark .bg-dot-matrix {
+  background-image: radial-gradient(
+    rgba(148, 163, 184, 0.14) 1px,
+    transparent 1px
+  );
+}
+
+/* Permukaan Glass Adaptif */
 .glass-surface {
-  background: rgba(16, 18, 24, 0.72);
+  background: rgba(255, 255, 255, 0.88);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 255, 255, 0.085);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(148, 163, 184, 0.38);
+  box-shadow:
+    0 8px 26px rgba(15, 23, 42, 0.055),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+}
+
+.dark .glass-surface {
+  background: rgba(11, 19, 38, 0.72);
+  border: 1px solid rgba(96, 165, 250, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 .glass-surface-interactive {
-  background: rgba(16, 18, 24, 0.72);
+  background: rgba(255, 255, 255, 0.88);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 255, 255, 0.085);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(148, 163, 184, 0.38);
+  box-shadow:
+    0 8px 26px rgba(15, 23, 42, 0.055),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
   transition:
     border-color 220ms ease,
     background-color 220ms ease,
+    box-shadow 220ms ease,
     transform 220ms ease;
 }
 
 .glass-surface-interactive:hover {
-  background: rgba(23, 26, 34, 0.85);
-  border-color: rgba(255, 255, 255, 0.22);
-}
-
-/* Gelembung kapsul kaca transparan khusus Floating Navbar */
-.glass-pill-nav {
-  background: rgba(12, 13, 18, 0.66);
-  backdrop-filter: blur(18px) saturate(130%);
-  -webkit-backdrop-filter: blur(18px) saturate(130%);
-  border: 1px solid rgba(255, 255, 255, 0.13);
+  background: rgba(255, 255, 255, 0.98);
+  border-color: rgba(29, 99, 237, 0.42);
   box-shadow:
-    0 12px 32px rgba(0, 0, 0, 0.48),
-    inset 0 1px 0 rgba(255, 255, 255, 0.11);
+    0 14px 32px rgba(15, 23, 42, 0.09),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
 }
 
-/* Pelindung keterbacaan teks Hero saat lanyard berayun di belakangnya */
+.dark .glass-surface-interactive {
+  background: rgba(11, 19, 38, 0.72);
+  border: 1px solid rgba(96, 165, 250, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+.dark .glass-surface-interactive:hover {
+  background: rgba(15, 27, 54, 0.86);
+  border-color: rgba(56, 189, 248, 0.38);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* Gelembung kapsul kaca Floating Navbar */
+.glass-pill-nav {
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(18px) saturate(145%);
+  -webkit-backdrop-filter: blur(18px) saturate(145%);
+  border: 1px solid rgba(148, 163, 184, 0.36);
+  box-shadow:
+    0 10px 28px rgba(15, 23, 42, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+}
+
+.dark .glass-pill-nav {
+  background: rgba(7, 13, 28, 0.72);
+  border: 1px solid rgba(96, 165, 250, 0.2);
+  box-shadow:
+    0 12px 32px rgba(2, 6, 16, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* Pelindung keterbacaan teks Hero */
 .hero-text-legible {
   text-shadow:
-    0 2px 18px rgba(7, 8, 11, 0.92),
-    0 0 36px rgba(7, 8, 11, 0.78);
+    0 2px 14px rgba(235, 240, 248, 0.92),
+    0 0 24px rgba(235, 240, 248, 0.78);
 }
 
-/* === Koreografi Scroll Reveal (GPU-only, 0% blur, 0% clip-path trap) === */
+.dark .hero-text-legible {
+  text-shadow:
+    0 2px 18px rgba(4, 7, 15, 0.92),
+    0 0 36px rgba(4, 7, 15, 0.78);
+}
+
+/* === Koreografi Scroll Reveal === */
 .reveal-item {
   transition:
     opacity 640ms cubic-bezier(0.16, 1, 0.3, 1),
@@ -130,7 +221,6 @@ body {
   transform: translate3d(0, 0, 0) scale(1);
 }
 
-/* Auto-stagger per elemen anak */
 .reveal-stagger > * {
   transition:
     opacity 620ms cubic-bezier(0.16, 1, 0.3, 1),
@@ -214,21 +304,30 @@ body {
   animation: stageFadeIn 320ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
+/* Scrollbar adaptif */
 ::-webkit-scrollbar {
   width: 8px;
 }
 
 ::-webkit-scrollbar-track {
-  background: #07080b;
+  background: #ebf0f8;
+}
+
+.dark ::-webkit-scrollbar-track {
+  background: #04070f;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(161, 161, 170, 0.24);
+  background: rgba(100, 116, 139, 0.38);
   border-radius: 9999px;
 }
 
+.dark ::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.24);
+}
+
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(244, 244, 245, 0.44);
+  background: rgba(29, 99, 237, 0.65);
 }
 
 @media (prefers-reduced-motion: reduce) {

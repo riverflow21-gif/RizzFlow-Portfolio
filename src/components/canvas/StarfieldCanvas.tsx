@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { MonogramFallback } from "@/components/canvas/MonogramFallback";
+import { useTheme, type ThemeMode } from "@/lib/theme";
+import type { StarfieldEngine } from "@/lib/three/starfieldEngine";
 
 type StarfieldMode = "pending" | "webgl" | "static";
 
@@ -38,6 +40,10 @@ function getServerSnapshot(): StarfieldMode {
 
 export function StarfieldCanvas() {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const engineRef = useRef<StarfieldEngine | null>(null);
+  const theme = useTheme();
+  const themeRef = useRef<ThemeMode>(theme);
+
   const mode = useSyncExternalStore(
     subscribeMotion,
     getClientSnapshot,
@@ -46,6 +52,11 @@ export function StarfieldCanvas() {
   const [hasInitError, setHasInitError] = useState(false);
 
   const showStaticFallback = mode === "static" || hasInitError;
+
+  useEffect(() => {
+    themeRef.current = theme;
+    engineRef.current?.setTheme(theme);
+  }, [theme]);
 
   useEffect(() => {
     if (mode !== "webgl" || hasInitError) return;
@@ -60,7 +71,8 @@ export function StarfieldCanvas() {
       .then(({ StarfieldEngine }) => {
         if (isDisposed) return;
 
-        const engine = new StarfieldEngine(container);
+        const engine = new StarfieldEngine(container, themeRef.current);
+        engineRef.current = engine;
 
         const handleNativeScroll = () => {
           engine.setScrollY(window.scrollY);
@@ -73,6 +85,7 @@ export function StarfieldCanvas() {
 
         cleanup = () => {
           window.removeEventListener("scroll", handleNativeScroll);
+          engineRef.current = null;
           engine.dispose();
         };
       })
@@ -92,9 +105,8 @@ export function StarfieldCanvas() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#07080B]"
+      className="pointer-events-none fixed inset-0 z-0 overflow-hidden bg-[#EBF0F8] transition-colors duration-300 dark:bg-[#060A14]"
     >
-      {/* 2 Cercah cahaya atmosferik monokrom lembut */}
       <div className="cosmic-glow-top-right absolute inset-0" />
       <div className="cosmic-glow-bottom-left absolute inset-0" />
 

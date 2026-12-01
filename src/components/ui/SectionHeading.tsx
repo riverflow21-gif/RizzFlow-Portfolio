@@ -24,25 +24,23 @@ export function SectionHeading({
         .join(" ")}
     >
       <div className="relative inline-block">
-        {/* Pendaran atmosfer putih-perak sangat halus di belakang teks */}
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute -inset-x-10 -inset-y-4 -z-10 rounded-full bg-white/[0.045] blur-2xl"
+          className="pointer-events-none absolute -inset-x-10 -inset-y-3 -z-10 rounded-full bg-[#1D63ED]/[0.06] blur-2xl dark:bg-[#2563EB]/[0.14]"
         />
 
-        <h2 className="font-display bg-gradient-to-b from-white via-[#F4F4F5] to-[#8E929B] bg-clip-text pb-1 text-4xl font-bold leading-[1.08] tracking-[-0.03em] text-transparent sm:text-5xl lg:text-[3.5rem]">
+        <h2 className="font-display bg-gradient-to-b from-[#0B1221] via-slate-800 to-slate-600 bg-clip-text pb-1 text-4xl font-bold leading-[1.08] tracking-[-0.03em] text-transparent dark:from-white dark:via-[#E0F2FE] dark:to-[#93C5FD] sm:text-5xl lg:text-[3.5rem]">
           {title}
         </h2>
       </div>
 
-      {/* Garis aksen perak presisi */}
       <span
         aria-hidden="true"
         className={[
           "mt-3 h-[2px] w-14 rounded-full",
           isCentered
-            ? "bg-gradient-to-r from-transparent via-white/55 to-transparent"
-            : "bg-gradient-to-r from-white/55 to-transparent",
+            ? "bg-gradient-to-r from-transparent via-[#1D63ED]/75 to-transparent dark:via-[#38BDF8]/80"
+            : "bg-gradient-to-r from-[#1D63ED]/75 to-transparent dark:from-[#38BDF8]/80",
         ].join(" ")}
       />
     </div>
