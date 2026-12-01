@@ -56,11 +56,11 @@ export function HeroSection() {
   return (
     <section
       id="home"
-      className="relative flex min-h-svh flex-col justify-center overflow-hidden pb-16 pt-28 sm:pt-32 lg:py-28"
+      className="relative flex min-h-svh flex-col justify-center overflow-hidden pb-10 pt-28 sm:pt-32 md:py-28"
     >
-      {/* Teks Hero di depan (z-10); area kosong di desktop meneruskan drag ke 3D Lanyard */}
+      {/* Teks Hero di depan (z-10); mulai md (768px / Desktop Mode HP 980px) dibatasi 54% kiri */}
       <div className="pointer-events-none relative z-10 mx-auto w-full max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div className="max-w-xl space-y-6 lg:max-w-[54%]">
+        <div className="max-w-xl space-y-6 md:max-w-[54%]">
           <div
             className="animate-kinetic-reveal hero-text-legible space-y-3"
             style={{ animationDelay: "120ms" }}
@@ -128,14 +128,18 @@ export function HeroSection() {
         </div>
       </div>
 
-      {/* Desktop: Unbounded 3D Lanyard (z-0 di belakang teks). Mobile: Static Studio Pass mengalir rapi */}
+      {/* Ruang alami untuk 3D Lanyard hanya pada mobile portrait (< 768px) */}
+      <div className="h-[320px] shrink-0 md:hidden" aria-hidden="true" />
+
+      {/* 3D Lanyard aktif di semua ukuran layar (samping kanan >= 768px, bawah < 768px) */}
       <LanyardCanvas />
 
       <p
         aria-hidden="true"
-        className="pointer-events-none absolute bottom-6 right-8 z-10 hidden font-mono text-[10px] uppercase tracking-[0.2em] text-zinc-500 lg:block"
+        className="pointer-events-none absolute bottom-4 left-1/2 z-10 -translate-x-1/2 whitespace-nowrap font-mono text-[10px] uppercase tracking-[0.2em] text-zinc-500 md:bottom-6 md:left-auto md:right-8 md:translate-x-0"
       >
-        Drag kartu 3D untuk mengayun
+        <span className="md:hidden">Geser atau ketuk kartu 3D</span>
+        <span className="hidden md:inline">Drag kartu 3D untuk mengayun</span>
       </p>
     </section>
   );

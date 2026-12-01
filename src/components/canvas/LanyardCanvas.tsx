@@ -22,27 +22,19 @@ function hasWebGlSupport(): boolean {
 
 function subscribeMedia(onStoreChange: () => void): () => void {
   const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const desktopQuery = window.matchMedia("(min-width: 1024px)");
-
   motionQuery.addEventListener("change", onStoreChange);
-  desktopQuery.addEventListener("change", onStoreChange);
-
-  return () => {
-    motionQuery.removeEventListener("change", onStoreChange);
-    desktopQuery.removeEventListener("change", onStoreChange);
-  };
+  return () => motionQuery.removeEventListener("change", onStoreChange);
 }
 
 function getClientSnapshot(): LanyardMode {
   const reducedMotion = window.matchMedia(
     "(prefers-reduced-motion: reduce)"
   ).matches;
-  const isDesktop = window.matchMedia("(min-width: 1024px)").matches;
   const isVeryLowPower =
     typeof navigator.hardwareConcurrency === "number" &&
     navigator.hardwareConcurrency <= 2;
 
-  if (reducedMotion || !isDesktop || isVeryLowPower || !hasWebGlSupport()) {
+  if (reducedMotion || isVeryLowPower || !hasWebGlSupport()) {
     return "static";
   }
 
@@ -57,12 +49,12 @@ function StaticStudioPassFallback() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none relative z-10 mt-10 flex justify-center lg:absolute lg:inset-0 lg:z-0 lg:mt-0 lg:items-center lg:justify-end lg:pr-[10%]"
+      className="pointer-events-none relative z-10 mt-8 flex justify-center md:absolute md:inset-0 md:z-0 md:mt-0 md:items-center md:justify-end md:pr-[8%] lg:pr-[10%]"
     >
-      <div className="flex w-[240px] flex-col items-center sm:w-[260px]">
-        <div className="hidden h-24 w-6 border-x border-white/15 bg-[#101218] lg:block" />
+      <div className="flex w-[210px] flex-col items-center md:w-[225px] lg:w-[255px]">
+        <div className="hidden h-24 w-6 border-x border-white/15 bg-[#101218] md:block" />
         <div className="h-3 w-12 rounded-sm bg-gradient-to-b from-zinc-300 to-zinc-500" />
-        <div className="w-full rounded-2xl border border-white/15 bg-gradient-to-b from-[#14161D] to-[#08090D] p-5 shadow-2xl">
+        <div className="w-full rounded-2xl border border-white/15 bg-gradient-to-b from-[#14161D] to-[#08090D] p-4 shadow-2xl lg:p-5">
           <div className="mb-3 flex items-center justify-between font-mono text-[10px] tracking-widest text-zinc-400">
             <span>STUDIO PASS</span>
             <span>01</span>
@@ -70,7 +62,7 @@ function StaticStudioPassFallback() {
           <div className="flex aspect-[4/3] items-center justify-center rounded-xl border border-white/10 bg-gradient-to-b from-[#1B1E27] to-[#0B0D12] p-4">
             <svg
               viewBox={`0 0 ${RF_VIEWBOX.width} ${RF_VIEWBOX.height}`}
-              className="w-36 drop-shadow-[0_6px_12px_rgba(0,0,0,0.7)]"
+              className="w-28 drop-shadow-[0_6px_12px_rgba(0,0,0,0.7)] lg:w-36"
               fill="none"
             >
               <defs>
@@ -99,14 +91,14 @@ function StaticStudioPassFallback() {
             </svg>
           </div>
           <div className="mt-4 space-y-1">
-            <p className="font-display text-lg font-bold tracking-tight text-[#E4E4E7]">
+            <p className="font-display text-base font-bold tracking-tight text-[#E4E4E7] lg:text-lg">
               {SITE_CONFIG.brandName.toUpperCase()}
             </p>
-            <p className="font-mono text-[10px] tracking-widest text-zinc-400">
+            <p className="font-mono text-[9px] tracking-widest text-zinc-400 lg:text-[10px]">
               MICRO WEB APP BUILDER
             </p>
           </div>
-          <div className="mt-4 grid grid-cols-2 gap-3 border-t border-white/10 pt-3.5 text-xs">
+          <div className="mt-3.5 grid grid-cols-2 gap-3 border-t border-white/10 pt-3 text-xs">
             <div>
               <p className="font-mono text-[9px] text-zinc-500">DELIVERY</p>
               <p className="font-medium text-zinc-200">1–5 Days</p>

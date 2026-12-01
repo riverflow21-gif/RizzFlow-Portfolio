@@ -305,6 +305,7 @@ export class LanyardEngine {
   private readonly renderer: THREE.WebGLRenderer;
   private readonly cardGroup: THREE.Group;
   private readonly strapGeometry: THREE.PlaneGeometry;
+  private readonly strapTexture: THREE.CanvasTexture;
   private readonly specularLight: THREE.PointLight;
   private readonly raycaster = new THREE.Raycaster();
   private readonly dragPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
@@ -322,6 +323,7 @@ export class LanyardEngine {
 
   private halfWorldW = 4.2;
   private halfWorldH = 2.8;
+  private cardScale = 1;
   private readonly restPosition = new THREE.Vector3(2.0, -0.25, 0);
   private readonly anchorPoint = new THREE.Vector3(2.0, 3.8, -0.06);
   private readonly cardPos = new THREE.Vector3(2.0, 2.8, 0);
@@ -334,6 +336,8 @@ export class LanyardEngine {
 
   private isDragging = false;
   private activePointerId: number | null = null;
+  private dragStartX = 0;
+  private dragStartY = 0;
   private readonly pointerNdc = new THREE.Vector2(0, 0);
   private readonly hoverPointer = new THREE.Vector2(0, 0);
   private readonly dragTarget = new THREE.Vector3(2.0, -0.25, 0);
@@ -354,9 +358,10 @@ export class LanyardEngine {
 
     const width = Math.max(container.clientWidth, 320);
     const height = Math.max(container.clientHeight, 560);
+    const isMobile = width < 768;
 
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(36, width / height, 0.1, 50);
+    this.camera = new THREE.PerspectiveCamera(36, width / height, 0.1, 80);
 
     this.renderer = new THREE.WebGLRenderer({
       antialias: true,
@@ -367,19 +372,16 @@ export class LanyardEngine {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.08;
 
-    const dpr = Math.min(
-      window.devicePixelRatio || 1,
-      SITE_CONFIG.particleConfig.maxDpr
-    );
+    const maxDpr = isMobile
+      ? SITE_CONFIG.particleConfig.mobileMaxDpr
+      : SITE_CONFIG.particleConfig.maxDpr;
+    const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
     this.renderer.setPixelRatio(dpr);
     this.renderer.setSize(width, height);
     this.renderer.domElement.style.display = "block";
     this.renderer.domElement.style.width = "100%";
     this.renderer.domElement.style.height = "100%";
-    this.renderer.domElement.style.touchAction = "pan-y";
     this.container.appendChild(this.renderer.domElement);
-
-    this.updateLayoutMetrics(width, height, true);
 
     const maxAnisotropy = Math.min(
       this.renderer.capabilities.getMaxAnisotropy(),
@@ -399,7 +401,6 @@ export class LanyardEngine {
     this.scene.add(ambient, keyLight, rimLight, this.specularLight);
 
     this.cardGroup = new THREE.Group();
-    this.cardGroup.position.copy(this.cardPos);
     this.scene.add(this.cardGroup);
 
     const bodyShape = createRoundedRectShape(
@@ -482,8 +483,8 @@ export class LanyardEngine {
     this.geometries.push(clipBaseGeo, ringGeo, buckleGeo);
     this.cardGroup.add(clipBase, ringMesh, buckleMesh);
 
-    const strapTexture = createStrapTexture(maxAnisotropy);
-    this.textures.push(strapTexture);
+    this.strapTexture = createStrapTexture(maxAnisotropy);
+    this.textures.push(this.strapTexture);
 
     this.strapGeometry = new THREE.PlaneGeometry(
       STRAP_HALF_WIDTH * 2,
@@ -492,7 +493,7 @@ export class LanyardEngine {
       STRAP_SEGMENTS
     );
     const strapMat = new THREE.MeshStandardMaterial({
-      map: strapTexture,
+      map: this.strapTexture,
       roughness: 0.84,
       metalness: 0.06,
       side: THREE.DoubleSide,
@@ -504,8 +505,13 @@ export class LanyardEngine {
     strapMesh.frustumCulled = false;
     this.scene.add(strapMesh);
 
+    // Hitung ukuran & posisi responsif (desktop lebar, mode desktop HP 980px, dan mobile portrait)
+    this.updateLayoutMetrics(width, height, true);
+    this.cardGroup.position.copy(this.cardPos);
+
     const dom = this.renderer.domElement;
     dom.addEventListener("pointerdown", this.handlePointerDown);
+    dom.addEventListener("touchmove", this.handleTouchMove, { passive: false });
     window.addEventListener("pointermove", this.handlePointerMove, {
       passive: true,
     });
@@ -551,21 +557,56 @@ export class LanyardEngine {
     isInitial: boolean
   ): void {
     const aspect = width / height;
+    const isSideBySide = width >= 768;
+    const isWideDesktop = width >= 1120;
+
+    // Skala diperkecil halus untuk layar tablet / HP mode Desktop (768–1119px) & mobile
+    this.cardScale = isWideDesktop ? 1.0 : isSideBySide ? 0.82 : 0.78;
+    this.cardGroup.scale.setScalar(this.cardScale);
+
+    const halfFovTan = Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
+    const minHalfH = isSideBySide ? 2.7 : 2.6;
+    const minHalfW = isWideDesktop ? 3.8 : isSideBySide ? 3.25 : 1.85;
+
+    const zForHeight = minHalfH / halfFovTan;
+    const zForWidth = minHalfW / (halfFovTan * aspect);
+    const cameraZ = Math.max(zForHeight, zForWidth);
 
     this.camera.aspect = aspect;
-    this.camera.position.set(0, 0, 8.3);
+    this.camera.position.set(0, 0, cameraZ);
     this.camera.updateProjectionMatrix();
 
-    const halfFovRad = THREE.MathUtils.degToRad(this.camera.fov / 2);
-    this.halfWorldH = Math.tan(halfFovRad) * this.camera.position.z;
+    this.halfWorldH = halfFovTan * cameraZ;
     this.halfWorldW = this.halfWorldH * aspect;
 
-    const targetX = Math.min(this.halfWorldW * 0.44, 2.35);
-    this.restPosition.set(targetX, -0.22, 0);
-    this.anchorPoint.set(targetX, this.halfWorldH + 0.6, -0.06);
+    if (isSideBySide) {
+      // Desktop & HP mode Desktop (980px): tetap berada di samping kanan teks Hero
+      const ratioX = isWideDesktop ? 0.44 : 0.48;
+      const targetX = Math.min(this.halfWorldW * ratioX, 2.35);
+      this.restPosition.set(targetX, -0.2, 0);
+      this.anchorPoint.set(targetX, this.halfWorldH + 0.6, -0.06);
+    } else {
+      // Mobile portrait (< 768px): 3D interaktif tetap aktif di ruang bawah teks Hero
+      const pxToWorld = (2 * this.halfWorldH) / height;
+      const restY = -this.halfWorldH + 170 * pxToWorld;
+      this.restPosition.set(0, restY, 0);
+      this.anchorPoint.set(0, this.halfWorldH + 0.5, -0.06);
+    }
+
+    // Sesuaikan pengulangan tekstur tali agar tulisan RIZZFLOW tidak melar di layar tinggi
+    const approxStrapLen = Math.max(
+      this.anchorPoint.y -
+        (this.restPosition.y + (CARD_HEIGHT * this.cardScale) / 2),
+      2.4
+    );
+    this.strapTexture.repeat.set(1, Math.max(1.4, approxStrapLen * 0.45));
 
     if (isInitial) {
-      this.cardPos.set(this.restPosition.x, this.halfWorldH + 0.8, 0);
+      this.cardPos.set(
+        this.restPosition.x,
+        Math.min(this.restPosition.y + 3.2, this.halfWorldH + 0.8),
+        0
+      );
       this.dragTarget.copy(this.restPosition);
     }
   }
@@ -578,6 +619,13 @@ export class LanyardEngine {
     this.pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
   }
 
+  private handleTouchMove = (event: TouchEvent): void => {
+    // Hanya tahan scroll halaman saat jari sedang menarik kartu 3D
+    if (this.isDragging) {
+      event.preventDefault();
+    }
+  };
+
   private handlePointerDown = (event: PointerEvent): void => {
     if (this.isDisposed || this.isOffscreenPaused) return;
 
@@ -587,16 +635,20 @@ export class LanyardEngine {
 
     if (hits.length === 0) return;
 
-    if (event.pointerType === "touch") {
-      this.cardVel.x += (this.pointerNdc.x >= 0 ? -1 : 1) * 2.4;
-      this.rotYVel += (this.pointerNdc.x >= 0 ? -1 : 1) * 3.6;
-      return;
-    }
-
     this.isDragging = true;
     this.activePointerId = event.pointerId;
-    this.renderer.domElement.style.cursor = "grabbing";
-    this.renderer.domElement.setPointerCapture(event.pointerId);
+    this.dragStartX = event.clientX;
+    this.dragStartY = event.clientY;
+
+    if (event.pointerType !== "touch") {
+      this.renderer.domElement.style.cursor = "grabbing";
+    }
+
+    try {
+      this.renderer.domElement.setPointerCapture(event.pointerId);
+    } catch {
+      // Abaikan jika browser menolak capture pada perangkat sentuh tertentu
+    }
 
     if (this.raycaster.ray.intersectPlane(this.dragPlane, this.tempIntersect)) {
       this.dragOffset.copy(this.cardPos).sub(this.tempIntersect);
@@ -614,7 +666,7 @@ export class LanyardEngine {
       event.clientY >= rect.top &&
       event.clientY <= rect.bottom;
 
-    if (isInside) {
+    if (isInside && event.pointerType !== "touch") {
       this.updatePointerNdc(event.clientX, event.clientY);
       this.hoverPointer.set(
         Math.max(-1, Math.min(1, this.pointerNdc.x)),
@@ -625,13 +677,22 @@ export class LanyardEngine {
     }
 
     if (this.isDragging) {
+      if (
+        this.activePointerId !== null &&
+        event.pointerId !== this.activePointerId
+      ) {
+        return;
+      }
+
       this.updatePointerNdc(event.clientX, event.clientY);
       this.raycaster.setFromCamera(this.pointerNdc, this.camera);
       if (
         this.raycaster.ray.intersectPlane(this.dragPlane, this.tempIntersect)
       ) {
-        const maxX = Math.max(this.halfWorldW - CARD_WIDTH * 0.25, 1.4);
-        const maxY = Math.max(this.halfWorldH - CARD_HEIGHT * 0.2, 1.2);
+        const scaledW = CARD_WIDTH * this.cardScale;
+        const scaledH = CARD_HEIGHT * this.cardScale;
+        const maxX = Math.max(this.halfWorldW - scaledW * 0.25, 1.0);
+        const maxY = Math.max(this.halfWorldH - scaledH * 0.2, 1.0);
         const nextX = THREE.MathUtils.clamp(
           this.tempIntersect.x + this.dragOffset.x,
           -maxX,
@@ -664,10 +725,26 @@ export class LanyardEngine {
       return;
     }
 
+    const movedDist = Math.hypot(
+      event.clientX - this.dragStartX,
+      event.clientY - this.dragStartY
+    );
+
     this.isDragging = false;
     this.activePointerId = null;
-    this.renderer.domElement.style.cursor = "grab";
-    this.rotYVel += -this.cardVel.x * 0.42;
+
+    if (event.pointerType !== "touch") {
+      this.renderer.domElement.style.cursor = "grab";
+    }
+
+    // Jika hanya diketuk cepat (tap), beri ayunan & putaran pegas halus
+    if (movedDist < 10) {
+      const dir = this.pointerNdc.x >= 0 ? -1 : 1;
+      this.cardVel.x += dir * 2.1;
+      this.rotYVel += dir * 3.8;
+    } else {
+      this.rotYVel += -this.cardVel.x * 0.42;
+    }
   };
 
   private handleResize = (): void => {
@@ -675,10 +752,11 @@ export class LanyardEngine {
 
     const width = Math.max(this.container.clientWidth, 320);
     const height = Math.max(this.container.clientHeight, 560);
-    const dpr = Math.min(
-      window.devicePixelRatio || 1,
-      SITE_CONFIG.particleConfig.maxDpr
-    );
+    const isMobile = width < 768;
+    const maxDpr = isMobile
+      ? SITE_CONFIG.particleConfig.mobileMaxDpr
+      : SITE_CONFIG.particleConfig.maxDpr;
+    const dpr = Math.min(window.devicePixelRatio || 1, maxDpr);
 
     this.renderer.setPixelRatio(dpr);
     this.renderer.setSize(width, height);
@@ -702,13 +780,14 @@ export class LanyardEngine {
 
     const posAttr = this.strapGeometry.attributes.position;
     const twistAmount = this.rotY * 0.65;
+    const scaledStrapHalfW = STRAP_HALF_WIDTH * this.cardScale;
 
     for (let i = 0; i <= STRAP_SEGMENTS; i += 1) {
       const t = i / STRAP_SEGMENTS;
       const center = this.strapCurve.getPoint(t);
       const localTwist = twistAmount * t;
-      const halfX = Math.cos(localTwist) * STRAP_HALF_WIDTH;
-      const halfZ = -Math.sin(localTwist) * STRAP_HALF_WIDTH;
+      const halfX = Math.cos(localTwist) * scaledStrapHalfW;
+      const halfZ = -Math.sin(localTwist) * scaledStrapHalfW;
 
       const leftIdx = i * 2;
       const rightIdx = leftIdx + 1;
@@ -778,7 +857,8 @@ export class LanyardEngine {
     this.updateStrapGeometry();
     this.specularLight.position.x =
       this.restPosition.x + this.hoverPointer.x * 2.4;
-    this.specularLight.position.y = 1.3 + this.hoverPointer.y * 1.4;
+    this.specularLight.position.y =
+      this.restPosition.y + 1.5 + this.hoverPointer.y * 1.4;
 
     this.renderer.render(this.scene, this.camera);
     this.rafId = window.requestAnimationFrame(this.animate);
@@ -795,6 +875,7 @@ export class LanyardEngine {
 
     const dom = this.renderer.domElement;
     dom.removeEventListener("pointerdown", this.handlePointerDown);
+    dom.removeEventListener("touchmove", this.handleTouchMove);
     window.removeEventListener("pointermove", this.handlePointerMove);
     window.removeEventListener("pointerup", this.handlePointerUp);
     window.removeEventListener("pointercancel", this.handlePointerUp);
