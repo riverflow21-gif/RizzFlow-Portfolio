@@ -29,9 +29,16 @@ export function ScrollReveal({
     const el = ref.current;
     if (!el) return;
 
+    const prefersReduced = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+    const rect = el.getBoundingClientRect();
+    const alreadyInOrAboveView = rect.top <= window.innerHeight * 0.96;
+
     if (
-      typeof IntersectionObserver === "undefined" ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches
+      prefersReduced ||
+      alreadyInOrAboveView ||
+      typeof IntersectionObserver === "undefined"
     ) {
       const id = window.requestAnimationFrame(() => setIsVisible(true));
       return () => window.cancelAnimationFrame(id);
@@ -40,7 +47,10 @@ export function ScrollReveal({
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
-          if (entry.isIntersecting) {
+          if (
+            entry.isIntersecting ||
+            entry.boundingClientRect.top <= window.innerHeight
+          ) {
             setIsVisible(true);
             observer.disconnect();
             break;
@@ -48,8 +58,8 @@ export function ScrollReveal({
         }
       },
       {
-        rootMargin: "0px 0px -8% 0px",
-        threshold: 0.08,
+        rootMargin: "0px 0px -24px 0px",
+        threshold: 0,
       }
     );
 

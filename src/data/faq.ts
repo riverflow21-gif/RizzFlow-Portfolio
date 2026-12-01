@@ -1,8 +1,8 @@
 import type { BriefProjectType, BriefTimeline, FaqItem } from "@/types";
 
 export const ABOUT_CONTENT = {
-  eyebrow: "ABOUT",
-  heading: "Di Balik RizzFlow",
+  eyebrow: "PROFILE",
+  heading: "About Me",
   paragraphs: [
     "Halo, saya Faris — Independent Micro Web App Builder di balik RizzFlow. Saya fokus membangun website berskala ringkas yang tajam secara visual sekaligus langsung menyelesaikan kebutuhan nyata: mulai dari landing page bisnis, undangan digital interaktif, toko produk digital, hingga alat operasional ringan untuk UMKM.",
     "Dengan latar belakang studi Manajemen sekaligus praktik langsung di lapangan, setiap antarmuka saya rancang agar mudah dipahami pengguna awam, cepat dibuka lewat HP, dan bebas dari kerumitan yang tidak diperlukan.",

@@ -104,7 +104,7 @@ export function HeroSection() {
             className="animate-kinetic-reveal pointer-events-auto flex flex-col gap-3 pt-1 sm:flex-row sm:items-center"
             style={{ animationDelay: "360ms" }}
           >
-            <Button href="#projects" variant="primary" size="lg">
+            <Button href="#portfolio" variant="primary" size="lg">
               Lihat Portfolio
               <ArrowDown className="h-4 w-4" />
             </Button>

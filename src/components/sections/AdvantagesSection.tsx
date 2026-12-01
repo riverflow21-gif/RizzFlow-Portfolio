@@ -236,12 +236,12 @@ export function AdvantagesSection() {
   const activeItem = ADVANTAGES[activeIndex] ?? ADVANTAGES[0];
 
   return (
-    <section id="service" className="scroll-mt-24 pb-10 pt-14 sm:pb-12 sm:pt-20">
+    <section id="service" className="scroll-mt-24 pb-6 pt-12 sm:pb-8 sm:pt-16">
       <div className="mx-auto max-w-6xl space-y-10 px-4 sm:px-6 lg:px-8">
-        <ScrollReveal variant="clip">
+        <ScrollReveal variant="up">
           <SectionHeading
             align="center"
-            eyebrow="SERVICES & CAPABILITIES"
+            eyebrow="CAPABILITIES"
             title="Services"
             description="Pilih salah satu fokus layanan di bawah untuk melihat bagaimana setiap micro-website dirancang agar cepat, rapi, dan langsung terpakai."
           />

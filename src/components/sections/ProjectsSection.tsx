@@ -3,9 +3,8 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import Image from "next/image";
 import {
-  ArrowUpRight,
+  ArrowRight,
   Award,
-  Clock,
   Code2,
   ExternalLink,
   FolderKanban,
@@ -20,30 +19,25 @@ import {
 import { ScrollReveal } from "@/components/ui/ScrollReveal";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 import { CERTIFICATES, TECH_STACK } from "@/data/portfolio";
-import { PROJECT_CATEGORIES, PROJECTS } from "@/data/projects";
+import { PROJECTS } from "@/data/projects";
 import type {
   BriefProjectType,
   CertificateItem,
   PortfolioTab,
-  ProjectCategory,
   ProjectItem,
   TechStackIconKey,
 } from "@/types";
+
+const DISPLAYED_PROJECTS = PROJECTS.slice(0, 3);
 
 const PORTFOLIO_TABS: {
   id: PortfolioTab;
   label: string;
   icon: typeof FolderKanban;
-  count: number;
 }[] = [
-  { id: "projects", label: "Projects", icon: FolderKanban, count: PROJECTS.length },
-  {
-    id: "certificates",
-    label: "Certificates",
-    icon: Award,
-    count: CERTIFICATES.length,
-  },
-  { id: "stack", label: "Tech Stack", icon: Code2, count: TECH_STACK.length },
+  { id: "projects", label: "Projects", icon: FolderKanban },
+  { id: "certificates", label: "Certificates", icon: Award },
+  { id: "stack", label: "Tech Stack", icon: Code2 },
 ];
 
 function TechStackIcon({ iconKey }: { iconKey: TechStackIconKey }) {
@@ -249,7 +243,6 @@ function TechStackIcon({ iconKey }: { iconKey: TechStackIconKey }) {
 
 export function ProjectsSection() {
   const [activeTab, setActiveTab] = useState<PortfolioTab>("projects");
-  const [activeCategory, setActiveCategory] = useState<ProjectCategory>("all");
   const [selectedProject, setSelectedProject] = useState<ProjectItem | null>(
     null
   );
@@ -285,13 +278,6 @@ export function ProjectsSection() {
       certPreviousFocusRef.current?.focus();
     };
   }, [selectedCert]);
-
-  const filteredProjects =
-    activeCategory === "all"
-      ? PROJECTS
-      : PROJECTS.filter((project) => project.category === activeCategory);
-
-  const isSingleFeatured = filteredProjects.length === 1;
 
   const handleCloseModal = useCallback(() => {
     setSelectedProject(null);
@@ -337,218 +323,124 @@ export function ProjectsSection() {
   };
 
   return (
-    <section id="projects" className="scroll-mt-24 py-14 sm:py-20">
-      <div className="mx-auto max-w-6xl space-y-9 px-4 sm:px-6 lg:px-8">
-        <ScrollReveal variant="clip">
-          <SectionHeading
-            align="center"
-            eyebrow="PORTFOLIO SHOWCASE"
-            title="Portfolio"
-            description="Jelajahi karya micro-website pilihan, rekam pelatihan, dan teknologi yang saya gunakan untuk membangun setiap produk."
-          />
+    <section id="portfolio" className="scroll-mt-24 py-12 sm:py-16">
+      <div className="mx-auto max-w-6xl space-y-8 px-4 sm:px-6 lg:px-8">
+        <ScrollReveal variant="up">
+          <SectionHeading align="center" title="Portfolio" />
         </ScrollReveal>
 
-        <div className="flex justify-center">
-          <div
-            role="tablist"
-            aria-label="Navigasi kategori portofolio"
-            className="glass-surface grid w-full max-w-2xl grid-cols-3 gap-1.5 rounded-2xl p-1.5"
-          >
-            {PORTFOLIO_TABS.map((tab, index) => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  ref={(el) => {
-                    tabRefs.current[index] = el;
-                  }}
-                  id={`portfolio-tab-${tab.id}`}
-                  type="button"
-                  role="tab"
-                  aria-selected={isActive}
-                  aria-controls={`portfolio-panel-${tab.id}`}
-                  tabIndex={isActive ? 0 : -1}
-                  onClick={() => setActiveTab(tab.id)}
-                  onKeyDown={(event) => handleTabKeyDown(event, index)}
-                  className={[
-                    "flex min-h-[46px] items-center justify-center gap-2 rounded-xl px-3 py-2.5 text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CBD5E1] cursor-pointer sm:text-sm",
-                    isActive
-                      ? "bg-[#F4F4F5] text-[#07080B] shadow-sm"
-                      : "text-[#A1A1AA] hover:bg-white/[0.05] hover:text-[#F4F4F5]",
-                  ].join(" ")}
-                >
-                  <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>{tab.label}</span>
-                  <span
-                    className={[
-                      "hidden rounded-full px-1.5 py-0.5 font-mono text-[10px] sm:inline-block",
-                      isActive
-                        ? "bg-black/10 text-[#07080B]"
-                        : "bg-white/[0.06] text-[#A1A1AA]",
-                    ].join(" ")}
-                  >
-                    {tab.count}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
+        {/* Tab Bar Ringkas Terpusat */}
+        <div
+          role="tablist"
+          aria-label="Navigasi kategori portofolio"
+          className="flex flex-wrap items-center justify-center gap-2 sm:gap-3"
+        >
+          {PORTFOLIO_TABS.map((tab, index) => {
+            const Icon = tab.icon;
+            const isActive = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                ref={(el) => {
+                  tabRefs.current[index] = el;
+                }}
+                id={`portfolio-tab-${tab.id}`}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                aria-controls={`portfolio-panel-${tab.id}`}
+                tabIndex={isActive ? 0 : -1}
+                onClick={() => setActiveTab(tab.id)}
+                onKeyDown={(event) => handleTabKeyDown(event, index)}
+                className={[
+                  "inline-flex min-h-[42px] items-center gap-2 rounded-xl px-4 py-2 text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CBD5E1] cursor-pointer sm:px-5 sm:text-sm",
+                  isActive
+                    ? "bg-[#F4F4F5] text-[#07080B] shadow-sm"
+                    : "text-[#A1A1AA] hover:bg-white/[0.06] hover:text-[#F4F4F5]",
+                ].join(" ")}
+              >
+                <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{tab.label}</span>
+              </button>
+            );
+          })}
         </div>
 
-        {/* PANEL 1: PROJECTS */}
+        {/* PANEL 1: 3 PROJECTS RINGKAS 1 BARIS */}
         {activeTab === "projects" && (
           <div
             id="portfolio-panel-projects"
             role="tabpanel"
             aria-labelledby="portfolio-tab-projects"
             tabIndex={0}
-            className="space-y-7 focus-visible:outline-none"
+            className="grid gap-5 focus-visible:outline-none md:grid-cols-2 lg:grid-cols-3"
           >
-            <div
-              role="group"
-              aria-label="Filter jenis proyek"
-              className="flex flex-wrap justify-center gap-2"
-            >
-              {PROJECT_CATEGORIES.map((category) => {
-                const isActive = activeCategory === category.value;
-                return (
+            {DISPLAYED_PROJECTS.map((project) => {
+              const hasLiveDemo =
+                project.status === "live" && Boolean(project.liveUrl);
+
+              return (
+                <GlassCard
+                  key={project.id}
+                  interactive
+                  className="group flex flex-col p-4 transition-transform duration-200 hover:-translate-y-1 sm:p-5"
+                >
+                  {/* Thumbnail Inset Rapi di Dalam Kartu */}
                   <button
-                    key={category.value}
                     type="button"
-                    aria-pressed={isActive}
-                    onClick={() => setActiveCategory(category.value)}
-                    className={[
-                      "min-h-[38px] rounded-full border px-4 py-1.5 text-xs font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CBD5E1] cursor-pointer sm:text-sm",
-                      isActive
-                        ? "border-white/40 bg-white/[0.12] text-[#F4F4F5]"
-                        : "border-white/10 bg-white/[0.02] text-[#A1A1AA] hover:border-white/25 hover:text-[#F4F4F5]",
-                    ].join(" ")}
+                    onClick={() => setSelectedProject(project)}
+                    aria-label={`Lihat detail ${project.title}`}
+                    className="relative aspect-[16/10] w-full overflow-hidden rounded-xl border border-white/10 bg-[#0A0C10] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CBD5E1] cursor-pointer"
                   >
-                    {category.label}
+                    <ProjectPreviewMedia
+                      project={project}
+                      sizes="(max-width: 768px) 100vw, (max-width: 1024px) 50vw, 33vw"
+                      imageClassName="object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+                    />
                   </button>
-                );
-              })}
-            </div>
 
-            <div
-              className={
-                isSingleFeatured
-                  ? "grid grid-cols-1 gap-6"
-                  : "grid gap-6 md:grid-cols-2"
-              }
-            >
-              {filteredProjects.map((project) => {
-                const hasLiveDemo =
-                  project.status === "live" && Boolean(project.liveUrl);
+                  {/* Konten Ringkas */}
+                  <article className="mt-4 flex flex-1 flex-col">
+                    <h3 className="font-display text-base font-bold leading-snug text-[#F4F4F5] sm:text-lg">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedProject(project)}
+                        className="text-left transition-colors hover:text-white focus-visible:outline-none focus-visible:underline cursor-pointer"
+                      >
+                        {project.title}
+                      </button>
+                    </h3>
 
-                return (
-                  <GlassCard
-                    key={project.id}
-                    interactive
-                    className={[
-                      "group overflow-hidden",
-                      isSingleFeatured
-                        ? "grid lg:grid-cols-12"
-                        : "flex flex-col",
-                    ].join(" ")}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => setSelectedProject(project)}
-                      aria-label={`Lihat detail ${project.title}`}
-                      className={[
-                        "relative aspect-[16/10] w-full overflow-hidden border-white/10 bg-[#0D0F14] text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#CBD5E1] cursor-pointer",
-                        isSingleFeatured
-                          ? "border-b lg:col-span-7 lg:aspect-auto lg:min-h-[320px] lg:border-b-0 lg:border-r"
-                          : "border-b",
-                      ].join(" ")}
-                    >
-                      <ProjectPreviewMedia
-                        project={project}
-                        sizes={
-                          isSingleFeatured
-                            ? "(max-width: 1024px) 100vw, 60vw"
-                            : "(max-width: 768px) 100vw, 50vw"
-                        }
-                        imageClassName="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
-                      />
+                    <p className="mt-2 line-clamp-3 text-xs leading-relaxed text-[#A1A1AA] sm:text-[13px]">
+                      {project.shortSummary}
+                    </p>
 
-                      {/* Gradasi atas & bawah agar lencana selalu kontras pada screenshot terang maupun gelap */}
-                      <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-[#07080B]/60 via-transparent to-[#07080B]/75" />
+                    <div className="mt-auto flex items-center justify-between gap-3 pt-5">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedProject(project)}
+                        className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-white/12 bg-white/[0.04] px-3.5 py-1.5 text-xs font-medium text-[#F4F4F5] transition-colors hover:border-white/30 hover:bg-white/[0.1] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CBD5E1] cursor-pointer"
+                      >
+                        Details
+                        <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
+                      </button>
 
-                      <div className="absolute left-4 top-4 flex flex-wrap items-center gap-2">
-                        <span className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-[#07080B]/85 px-3 py-1 font-mono text-[11px] font-medium uppercase tracking-wider text-[#F4F4F5] shadow-[0_4px_16px_rgba(0,0,0,0.48)] backdrop-blur-md">
-                          {hasLiveDemo && (
-                            <span
-                              aria-hidden="true"
-                              className="h-1.5 w-1.5 rounded-full bg-[#F4F4F5]"
-                            />
-                          )}
-                          {hasLiveDemo ? "Live Demo" : "Interactive Preview"}
-                        </span>
-                      </div>
-                    </button>
-
-                    <article
-                      className={[
-                        "flex flex-1 flex-col justify-between gap-5 p-6",
-                        isSingleFeatured ? "lg:col-span-5 lg:p-8" : "",
-                      ].join(" ")}
-                    >
-                      <div className="space-y-3">
-                        <div className="flex items-center justify-between gap-3">
-                          <span className="font-mono text-[11px] uppercase tracking-wider text-[#CBD5E1]">
-                            {project.categoryLabel}
-                          </span>
-                          <span className="inline-flex items-center gap-1 font-mono text-[11px] text-[#A1A1AA]">
-                            <Clock className="h-3.5 w-3.5 text-[#CBD5E1]" />
-                            {project.turnaround}
-                          </span>
-                        </div>
-
-                        <h3 className="font-display text-lg font-bold text-[#F4F4F5] sm:text-xl">
-                          <button
-                            type="button"
-                            onClick={() => setSelectedProject(project)}
-                            className="text-left transition-colors hover:text-white focus-visible:outline-none focus-visible:underline cursor-pointer"
-                          >
-                            {project.title}
-                          </button>
-                        </h3>
-
-                        <p className="text-sm leading-relaxed text-[#A1A1AA]">
-                          {project.shortSummary}
-                        </p>
-                      </div>
-
-                      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 pt-4">
-                        <button
-                          type="button"
-                          onClick={() => setSelectedProject(project)}
-                          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg text-xs font-medium text-[#D4D4D8] transition-colors hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CBD5E1] cursor-pointer sm:text-sm"
+                      {hasLiveDemo && project.liveUrl && (
+                        <a
+                          href={project.liveUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex min-h-[36px] items-center gap-1 text-xs font-medium text-[#A1A1AA] transition-colors hover:text-[#F4F4F5] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CBD5E1]"
                         >
-                          Details
-                          <ArrowUpRight className="h-4 w-4" />
-                        </button>
-
-                        {hasLiveDemo && project.liveUrl && (
-                          <a
-                            href={project.liveUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-white/15 bg-white/[0.06] px-3 py-1.5 text-xs font-medium text-[#F4F4F5] transition-colors hover:bg-[#F4F4F5] hover:text-[#07080B] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#CBD5E1]"
-                          >
-                            Live Demo
-                            <ExternalLink className="h-3.5 w-3.5" />
-                          </a>
-                        )}
-                      </div>
-                    </article>
-                  </GlassCard>
-                );
-              })}
-            </div>
+                          Live Demo
+                          <ExternalLink className="h-3.5 w-3.5" />
+                        </a>
+                      )}
+                    </div>
+                  </article>
+                </GlassCard>
+              );
+            })}
           </div>
         )}
 
@@ -559,28 +451,32 @@ export function ProjectsSection() {
             role="tabpanel"
             aria-labelledby="portfolio-tab-certificates"
             tabIndex={0}
-            className="grid gap-6 focus-visible:outline-none md:grid-cols-3"
+            className="grid gap-5 focus-visible:outline-none md:grid-cols-3"
           >
             {CERTIFICATES.map((cert) => (
-              <GlassCard key={cert.id} interactive className="overflow-hidden">
+              <GlassCard
+                key={cert.id}
+                interactive
+                className="overflow-hidden transition-transform duration-200 hover:-translate-y-1"
+              >
                 <button
                   type="button"
                   onClick={() => setSelectedCert(cert)}
-                  className="group flex h-full w-full flex-col justify-between gap-6 p-6 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#CBD5E1] cursor-pointer"
+                  className="group flex h-full w-full flex-col justify-between gap-5 p-5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[#CBD5E1] cursor-pointer"
                 >
-                  <div className="space-y-4">
+                  <div className="space-y-3.5">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-white/[0.05] text-[#F4F4F5]">
-                        <Award className="h-5 w-5" />
+                      <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-white/15 bg-white/[0.05] text-[#F4F4F5]">
+                        <Award className="h-4 w-4" />
                       </span>
                       <Badge variant="subtle">{cert.year}</Badge>
                     </div>
 
-                    <div className="space-y-1.5">
+                    <div className="space-y-1">
                       <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#A1A1AA]">
                         {cert.category}
                       </p>
-                      <h3 className="font-display text-base font-bold text-[#F4F4F5] sm:text-lg">
+                      <h3 className="font-display text-base font-bold text-[#F4F4F5]">
                         {cert.title}
                       </h3>
                       <p className="text-xs font-medium text-[#CBD5E1]">
@@ -588,14 +484,14 @@ export function ProjectsSection() {
                       </p>
                     </div>
 
-                    <p className="text-sm leading-relaxed text-[#A1A1AA]">
+                    <p className="line-clamp-3 text-xs leading-relaxed text-[#A1A1AA] sm:text-[13px]">
                       {cert.summary}
                     </p>
                   </div>
 
-                  <div className="flex w-full items-center justify-between border-t border-white/10 pt-4 text-xs font-medium text-[#D4D4D8] group-hover:text-white">
-                    <span>Lihat Ringkasan</span>
-                    <ArrowUpRight className="h-4 w-4" />
+                  <div className="inline-flex items-center gap-1.5 text-xs font-medium text-[#D4D4D8] group-hover:text-white">
+                    <span>Details</span>
+                    <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-0.5" />
                   </div>
                 </button>
               </GlassCard>
@@ -610,7 +506,7 @@ export function ProjectsSection() {
             role="tabpanel"
             aria-labelledby="portfolio-tab-stack"
             tabIndex={0}
-            className="grid grid-cols-2 gap-4 focus-visible:outline-none sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6"
+            className="grid grid-cols-2 gap-3.5 focus-visible:outline-none sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6"
           >
             {TECH_STACK.map((tech) => (
               <GlassCard

@@ -195,9 +195,9 @@ export function AboutSection() {
   const [activePrinciple, setActivePrinciple] = useState(0);
 
   return (
-    <section id="about" className="scroll-mt-24 py-14 sm:py-20">
+    <section id="about" className="scroll-mt-24 py-12 sm:py-16">
       <div className="mx-auto max-w-6xl space-y-10 px-4 sm:px-6 lg:px-8">
-        <ScrollReveal variant="clip">
+        <ScrollReveal variant="up">
           <SectionHeading
             align="center"
             eyebrow={ABOUT_CONTENT.eyebrow}

@@ -17,9 +17,9 @@ export function FaqSection() {
   };
 
   return (
-    <section id="faq" className="scroll-mt-24 py-14 sm:py-20">
+    <section id="faq" className="scroll-mt-24 py-12 sm:py-16">
       <div className="mx-auto max-w-3xl space-y-9 px-4 sm:px-6 lg:px-8">
-        <ScrollReveal variant="clip">
+        <ScrollReveal variant="up">
           <SectionHeading
             align="center"
             eyebrow="COMMON QUESTIONS"

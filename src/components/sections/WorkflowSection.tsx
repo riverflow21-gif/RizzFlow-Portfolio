@@ -7,17 +7,12 @@ export function WorkflowSection() {
   return (
     <section
       aria-label="Alur pengerjaan"
-      className="pb-14 pt-4 sm:pb-20 sm:pt-6"
+      className="pb-12 pt-0 sm:pb-16 sm:pt-2"
     >
       <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-        <div className="space-y-12 border-t border-white/[0.08] pt-12 sm:pt-14">
-          <ScrollReveal variant="clip">
-            <SectionHeading
-              align="center"
-              eyebrow="WORKFLOW"
-              title="3 Langkah Ringkas Sampai Link Aktif"
-              description="Alur kerja terbuka dan terukur—dari brief singkat hingga serah terima tautan siap pakai."
-            />
+        <div className="space-y-9 border-t border-white/[0.08] pt-8 sm:pt-10">
+          <ScrollReveal variant="up">
+            <SectionHeading align="center" title="Workflow" />
           </ScrollReveal>
 
           <div className="relative">
@@ -31,10 +26,10 @@ export function WorkflowSection() {
 
             <ScrollReveal
               stagger
-              className="grid gap-10 border-l border-white/15 pl-6 lg:grid-cols-3 lg:gap-10 lg:border-l-0 lg:pl-0"
+              className="grid gap-8 border-l border-white/15 pl-6 lg:grid-cols-3 lg:gap-10 lg:border-l-0 lg:pl-0"
             >
               {WORKFLOW_STEPS.map((item) => (
-                <div key={item.step} className="relative space-y-5">
+                <div key={item.step} className="relative space-y-4">
                   <div className="flex items-center gap-4">
                     <span className="relative z-10 -ml-[45px] inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-white/25 bg-[#07080B] font-mono text-sm font-semibold text-[#F4F4F5] shadow-[0_0_0_6px_#07080B] lg:ml-0">
                       {item.step}
@@ -42,7 +37,7 @@ export function WorkflowSection() {
                     <span className="h-px flex-1 bg-white/10 lg:hidden" />
                   </div>
 
-                  <div className="space-y-2.5 lg:pr-4">
+                  <div className="space-y-2 lg:pr-4">
                     <h3 className="font-display text-lg font-bold text-[#F4F4F5] sm:text-xl">
                       {item.title}
                     </h3>

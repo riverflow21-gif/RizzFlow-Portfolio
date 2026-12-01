@@ -48,7 +48,7 @@ body {
   );
 }
 
-/* Pola titik arsitektural ultra-tipis untuk Editorial & Visual Stage */
+/* Pola titik arsitektural ultra-tipis untuk Blueprint & Visual Stage */
 .bg-dot-matrix {
   background-image: radial-gradient(
     rgba(244, 244, 245, 0.11) 1px,
@@ -101,53 +101,46 @@ body {
     0 0 36px rgba(7, 8, 11, 0.78);
 }
 
-/* === Koreografi Scroll Reveal (GPU-only, 0% blur, snappy studio curve) === */
+/* === Koreografi Scroll Reveal (GPU-only, 0% blur, 0% clip-path trap) === */
 .reveal-item {
   transition:
-    opacity 720ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 720ms cubic-bezier(0.16, 1, 0.3, 1),
-    clip-path 780ms cubic-bezier(0.16, 1, 0.3, 1);
+    opacity 640ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 640ms cubic-bezier(0.16, 1, 0.3, 1);
   will-change: opacity, transform;
 }
 
-.reveal-item[data-visible="false"][data-variant="up"] {
-  opacity: 0;
-  transform: translate3d(0, 26px, 0) scale(0.985);
-}
-
+.reveal-item[data-visible="false"][data-variant="up"],
 .reveal-item[data-visible="false"][data-variant="clip"] {
   opacity: 0;
-  transform: translate3d(0, 18px, 0);
-  clip-path: inset(0 0 100% 0);
+  transform: translate3d(0, 20px, 0) scale(0.985);
 }
 
 .reveal-item[data-visible="false"][data-variant="left"] {
   opacity: 0;
-  transform: translate3d(-28px, 0, 0);
+  transform: translate3d(-24px, 0, 0);
 }
 
 .reveal-item[data-visible="false"][data-variant="right"] {
   opacity: 0;
-  transform: translate3d(28px, 0, 0);
+  transform: translate3d(24px, 0, 0);
 }
 
 .reveal-item[data-visible="true"] {
   opacity: 1;
   transform: translate3d(0, 0, 0) scale(1);
-  clip-path: inset(0 0 0% 0);
 }
 
-/* Auto-stagger per elemen anak (kartu masuk beruntun, bukan 1 blok serempak) */
+/* Auto-stagger per elemen anak */
 .reveal-stagger > * {
   transition:
-    opacity 680ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 680ms cubic-bezier(0.16, 1, 0.3, 1);
+    opacity 620ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 620ms cubic-bezier(0.16, 1, 0.3, 1);
   will-change: opacity, transform;
 }
 
 .reveal-stagger[data-visible="false"] > * {
   opacity: 0;
-  transform: translate3d(0, 24px, 0) scale(0.975);
+  transform: translate3d(0, 20px, 0) scale(0.98);
 }
 
 .reveal-stagger[data-visible="true"] > * {
@@ -156,13 +149,12 @@ body {
 }
 
 .reveal-stagger[data-visible="true"] > *:nth-child(1) { transition-delay: 0ms; }
-.reveal-stagger[data-visible="true"] > *:nth-child(2) { transition-delay: 90ms; }
-.reveal-stagger[data-visible="true"] > *:nth-child(3) { transition-delay: 180ms; }
-.reveal-stagger[data-visible="true"] > *:nth-child(4) { transition-delay: 270ms; }
-.reveal-stagger[data-visible="true"] > *:nth-child(5) { transition-delay: 360ms; }
-.reveal-stagger[data-visible="true"] > *:nth-child(6) { transition-delay: 450ms; }
+.reveal-stagger[data-visible="true"] > *:nth-child(2) { transition-delay: 85ms; }
+.reveal-stagger[data-visible="true"] > *:nth-child(3) { transition-delay: 170ms; }
+.reveal-stagger[data-visible="true"] > *:nth-child(4) { transition-delay: 255ms; }
+.reveal-stagger[data-visible="true"] > *:nth-child(5) { transition-delay: 340ms; }
+.reveal-stagger[data-visible="true"] > *:nth-child(6) { transition-delay: 425ms; }
 
-/* Animasi kemunculan bertahap non-blocking untuk teks Hero */
 @keyframes kineticReveal {
   from {
     opacity: 0;
@@ -194,7 +186,6 @@ body {
   animation: caretBlink 950ms steps(1, end) infinite;
 }
 
-/* Arus cahaya perak berjalan pada Connected Pulse Rail di Workflow */
 @keyframes railPulseX {
   0% {
     transform: translateX(-100%);
@@ -223,7 +214,6 @@ body {
   animation: stageFadeIn 320ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* Scrollbar minimalis monokrom */
 ::-webkit-scrollbar {
   width: 8px;
 }
@@ -261,7 +251,6 @@ body {
   .reveal-stagger[data-visible="false"] > * {
     opacity: 1 !important;
     transform: none !important;
-    clip-path: none !important;
     transition: none !important;
   }
 

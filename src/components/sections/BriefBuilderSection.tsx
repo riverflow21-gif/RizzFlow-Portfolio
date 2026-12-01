@@ -150,14 +150,14 @@ export function BriefBuilderSection() {
   return (
     <section
       id="contact"
-      className="scroll-mt-24 pb-20 pt-14 sm:pb-24 sm:pt-20"
+      className="scroll-mt-24 pb-16 pt-12 sm:pb-20 sm:pt-16"
     >
       <div className="mx-auto max-w-6xl space-y-10 px-4 sm:px-6 lg:px-8">
-        <ScrollReveal variant="clip">
+        <ScrollReveal variant="up">
           <SectionHeading
             align="center"
             eyebrow="GET IN TOUCH"
-            title="Contact"
+            title="Contact Me"
             description="Punya ide micro-website atau butuh estimasi cepat? Susun brief singkat di bawah, lalu kirim langsung lewat WhatsApp atau salin teksnya."
           />
         </ScrollReveal>
