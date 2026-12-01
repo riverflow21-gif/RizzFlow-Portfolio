@@ -20,9 +20,9 @@ export default function OpenGraphImage() {
           flexDirection: "column",
           justifyContent: "space-between",
           padding: "64px 72px",
-          backgroundColor: "#060A14",
+          backgroundColor: "#04070F",
           backgroundImage:
-            "radial-gradient(circle at 84% 12%, rgba(37,99,235,0.24), transparent 46%), radial-gradient(circle at 12% 88%, rgba(59,130,246,0.16), transparent 48%)",
+            "radial-gradient(circle at 84% 12%, rgba(37,99,235,0.26), transparent 46%), radial-gradient(circle at 12% 88%, rgba(59,130,246,0.16), transparent 48%)",
           color: "#F8FAFC",
           fontFamily: "sans-serif",
         }}
@@ -47,7 +47,7 @@ export default function OpenGraphImage() {
                 height: "56px",
                 borderRadius: "14px",
                 border: "1px solid rgba(59,130,246,0.35)",
-                backgroundColor: "#0D1424",
+                backgroundColor: "#0B1326",
                 display: "flex",
                 alignItems: "center",
                 justifyContent: "center",
@@ -59,11 +59,11 @@ export default function OpenGraphImage() {
                 viewBox={`0 0 ${RF_VIEWBOX.width} ${RF_VIEWBOX.height}`}
               >
                 <path d={RF_RIBBON_PATHS.rStem} fill="#94A3B8" />
-                <path d={RF_RIBBON_PATHS.fMidBar} fill="#CBD5E1" />
+                <path d={RF_RIBBON_PATHS.fMidBar} fill="#38BDF8" />
                 <path d={RF_RIBBON_PATHS.rDiagonal} fill="#E2E8F0" />
                 <path d={RF_RIBBON_PATHS.rBowl} fill="#F8FAFC" />
-                <path d={RF_RIBBON_PATHS.fStem} fill="#CBD5E1" />
-                <path d={RF_RIBBON_PATHS.fTopBar} fill="#FFFFFF" />
+                <path d={RF_RIBBON_PATHS.fStem} fill="#60A5FA" />
+                <path d={RF_RIBBON_PATHS.fTopBar} fill="#7DD3FC" />
               </svg>
             </div>
             <span
@@ -84,7 +84,7 @@ export default function OpenGraphImage() {
               letterSpacing: "0.16em",
             }}
           >
-            PORTFOLIO · BY {SITE_CONFIG.creatorName.toUpperCase()}
+            {`PORTFOLIO · BY ${SITE_CONFIG.creatorName.toUpperCase()}`}
           </span>
         </div>
 
@@ -92,23 +92,29 @@ export default function OpenGraphImage() {
           style={{
             display: "flex",
             flexDirection: "column",
-            gap: "18px",
+            gap: "20px",
             maxWidth: "920px",
           }}
         >
           <div
             style={{
+              display: "flex",
+              flexDirection: "column",
               fontSize: "64px",
               fontWeight: 700,
               lineHeight: 1.08,
               letterSpacing: "-0.03em",
             }}
           >
-            <span style={{ color: "#3B82F6" }}>{SITE_CONFIG.brandName}</span> —
-            Micro Web App Builder
+            <span style={{ color: "#F8FAFC" }}>
+              {`${SITE_CONFIG.brandName} —`}
+            </span>
+            <span style={{ color: "#3B82F6" }}>Micro Web App Builder</span>
           </div>
+
           <div
             style={{
+              display: "flex",
               fontSize: "24px",
               lineHeight: 1.45,
               color: "#94A3B8",
@@ -130,8 +136,10 @@ export default function OpenGraphImage() {
             color: "#CBD5E1",
           }}
         >
-          <span>1–5 Days Delivery · Non-Template · Mobile-First</span>
-          <span style={{ color: "#64748B" }}>RF-{SITE_CONFIG.copyrightYear}</span>
+          <span>1–5 Days Delivery · Non-Template · Mobile Friendly</span>
+          <span style={{ color: "#64748B" }}>
+            {`RF-${SITE_CONFIG.copyrightYear}`}
+          </span>
         </div>
       </div>
     ),
